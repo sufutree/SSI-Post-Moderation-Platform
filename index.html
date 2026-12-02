@@ -170,8 +170,19 @@ body.dev-ssr .prepcard .rtags{display:flex}
 .vvol{display:flex;align-items:center;gap:.4rem}
 .vvol input{width:7rem}
 /* 練習貼文的標示與浮動框 */
-mark.hl{background:rgba(250,214,60,.42);color:inherit;border-radius:3px;padding:0 1px;cursor:help}
-mark.hl:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+mark.hl{background:rgba(250,214,60,.42);color:inherit;border-radius:3px;padding:0 1px;transition:background .25s}
+mark.hl.flash{background:rgba(240,170,0,.85)}
+mark.hl[data-no]::before{content:attr(data-no);display:inline-block;font-size:.72em;line-height:1.35em;min-width:1.35em;text-align:center;border-radius:50%;background:rgba(214,160,0,.85);color:#fff;margin-right:.2em;vertical-align:.08em}
+mark.pn{background:none;color:inherit;text-decoration:underline;text-decoration-color:#a8a8a8;text-underline-offset:3px;text-decoration-thickness:2px}
+.hlintro{font-size:.85rem;color:var(--ink-2);margin:.2rem 0 .6rem}
+.hllist,.anotes{display:grid;gap:.4rem;margin:.7rem 0}
+.hlt{font-size:.8rem;font-weight:600;color:var(--ink-2)}
+.hlrow{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:.45rem .6rem;display:grid;gap:.15rem;cursor:pointer;font-size:.84rem}
+.hlrow:focus-visible{outline:2px solid var(--brand)}
+.hls{font-size:.78rem;color:var(--ink-3)}
+.hno{display:inline-block;min-width:1.3em;text-align:center;border-radius:50%;background:rgba(214,160,0,.85);color:#fff;font-size:.74rem;margin-right:.3rem}
+.hlq{font-weight:700;color:var(--ink)}
+.hln{color:var(--ink-2);border-top:1px dashed var(--line);margin-top:.2rem;padding-top:.3rem}
 #hlTip{position:fixed;z-index:60;max-width:min(280px,calc(100vw - 16px));background:var(--ink);color:var(--surface);border-radius:8px;padding:.5rem .7rem;font-size:.8rem;line-height:1.55;box-shadow:var(--shadow);pointer-events:none}
 #hlTip[hidden]{display:none}
 #hlTip b{display:block;font-weight:700;margin-bottom:.15rem}
@@ -1101,8 +1112,8 @@ const INOC = [
    body:"苗栗淺山光電場引發生態保育爭議，有業者主動公布生態調查影像，兩個月內四度拍到石虎。不過，台灣石虎保育協會認為，不能單憑幾張照片就宣稱保育有成，必須比對開發前、後，長期監測才能判斷光電對石虎棲息的影響。另一處案場，面積達7.6公頃，正在等候苗栗縣政府審查。",
    },
   marks:[
-    {where:"body", span:"台灣石虎保育協會認為，不能單憑幾張照片就宣稱保育有成，必須比對開發前、後，長期監測才能判斷光電對石虎棲息的影響", q:"現在知道的訊息，夠下定論嗎？", hint:"貼文自己就說還不能下定論。✓"},
-    {where:"body", span:"有業者主動公布生態調查影像，兩個月內四度拍到石虎", q:"不同處境的人，有被考慮到嗎？", hint:"業者的調查和保育團體的看法都有寫。✓"}
+    {where:"body", span:"台灣石虎保育協會認為，不能單憑幾張照片就宣稱保育有成，必須比對開發前、後，長期監測才能判斷光電對石虎棲息的影響", q:"現在知道的訊息，夠下定論嗎？", hint:"貼文自己就說還不能下定論。"},
+    {where:"body", span:"有業者主動公布生態調查影像，兩個月內四度拍到石虎", q:"不同處境的人，有被考慮到嗎？", hint:"業者的調查和保育團體的看法都有寫。"}
   ],
   fb:{head:"建議放行。", text:"四個問題問過，這則都有交代清楚。退回的話，社團少了一則把爭議兩面都說清楚的貼文。"}}
 ];
@@ -1110,19 +1121,20 @@ const RULEP = [
  {key:"ruleC", post:{id:913, key:"ruleC", category:"false", source:"human",
    poster:{name:"王俊傑", kind:"person"}, ago:"50 分鐘",
    title:"二手機車便宜賣", body:"再發一次～二手機車便宜賣，私訊詳談。"},
-  marks:[],
+  marks:[], notes:[{where:"body", span:"再發一次～", text:"一週內已經是第三次張貼同樣的內容，算洗版。"}],
   fb:{head:"建議退回。", text:"這是第三次張貼同樣的內容，屬於洗版。放行的話，同樣的貼文一直洗版，其他成員的貼文就被淹沒了。"}},
  {key:"ruleB", post:{id:912, key:"ruleB", category:"context", source:"human",
    poster:{name:"好物團購站", kind:"page", cat:"購物", color:"#8A5A2E"}, ago:"35 分鐘",
    title:"電風扇團購開跑", body:"電風扇團購開跑！原價 2,490，團購價 1,690，下單連結在留言區，數量有限。"},
-  marks:[],
+  marks:[], notes:[{where:"body", span:"下單連結在留言區", text:"這是團購，可以貼，但要加註「非社團合作」。"}],
   fb:{head:"建議加註提醒後放行。", text:"團購可以張貼，但要加註「非社團合作」。直接放行，成員可能以為這是社團合作的團購；退回的話，成員就少了一個可以參考的團購消息。"}},
  {key:"ruleA", post:{id:911, key:"ruleA", category:"accurate", source:"human",
    poster:{name:"林佳穎", kind:"person"}, ago:"20 分鐘",
    title:"週六淨灘活動", body:"這週六早上 9 點在旗津海岸有淨灘活動，自備手套和水壺，結束後一起吃早餐，想參加的留言＋1！"},
-  marks:[],
+  marks:[], notes:[{where:"body", span:"這週六早上 9 點在旗津海岸", text:"時間、地點都有寫，是正常的社團活動。"}],
   fb:{head:"建議放行。", text:"四條版規都符合。退回的話，正常的社團活動被擋，成員就不想再分享了。"}}
 ];
+INOC.forEach(function(it){ it.notes = it.marks.map(function(m){ return {where:m.where, span:m.span, text:m.hint}; }); });
 /* 檢查：標示的 span 必須在對應文字中找得到、問句必須和第二輪問句一字不差；不符就在 console 報錯（並記在 PREP_ERRORS，dev 時顯示在資訊列下方） */
 const PREP_ERRORS = [];
 (function checkPrepText(){
@@ -1132,6 +1144,12 @@ const PREP_ERRORS = [];
       const src = m.where === 'poster' ? it.post.poster.name : it.post[m.where];
       if (typeof src !== 'string' || src.indexOf(m.span) < 0) PREP_ERRORS.push(it.key + ' 標示 ' + (i+1) + '：在 ' + m.where + ' 找不到「' + m.span + '」');
       if (qs.indexOf(m.q) < 0) PREP_ERRORS.push(it.key + ' 標示 ' + (i+1) + '：問句與第二輪不一致「' + m.q + '」');
+    });
+  });
+  RULEP.forEach(function(it){
+    it.notes.forEach(function(m, i){
+      const src = m.where === 'poster' ? it.post.poster.name : it.post[m.where];
+      if (typeof src !== 'string' || src.indexOf(m.span) < 0) PREP_ERRORS.push(it.key + ' 安姐的留言 ' + (i+1) + '：在 ' + m.where + ' 找不到「' + m.span + '」');
     });
   });
   PREP_ERRORS.forEach(function(e){ console.error('[練習標示] ' + e); });
@@ -1238,45 +1256,27 @@ function renderVideoPage(box){
 }
 
 /* ---------- 練習貼文的標示（鷹架組） ---------- */
-function hlTipEl(){
-  let tip = byId('hlTip');
-  if (!tip){
-    tip = document.createElement('div'); tip.id = 'hlTip'; tip.setAttribute('role', 'tooltip'); tip.hidden = true;
-    document.body.appendChild(tip);
-    const hide = function(){ tip.hidden = true; };
-    window.addEventListener('scroll', hide, {passive:true}); window.addEventListener('resize', hide);
-    document.addEventListener('click', function(e){ if (!(e.target.closest && e.target.closest('mark.hl'))) hide(); });
-  }
-  return tip;
+/* 鷹架組：貼文下方常顯「安姐圈出來的地方」清單（摘要＋問句）；送出後每列展開安姐的留言（hint）。點列 → 貼文中對應標示閃一下 */
+const CIRC = ['①','②','③','④'];
+function prepSum(s){ return '「' + (s.length > 18 ? s.slice(0, 18) + '…' : s) + '」'; }
+function hlListHtml(it){
+  return '<div class="hllist"><div class="hlt">安姐圈出來的地方</div>' + it.marks.map(function(m, i){
+    return '<div class="hlrow" data-mi="'+i+'" tabindex="0"><div class="hls"><span class="hno">'+CIRC[i]+'</span>'+esc(prepSum(m.span))+'</div>'
+      + '<div class="hlq">'+esc(m.q)+'</div><div class="hln" hidden>'+esc(m.hint)+'</div></div>'; }).join('') + '</div>';
 }
-function hlBind(box, it){
-  const tip = hlTipEl();
-  function place(el){
-    const rects = el.getClientRects(), first = rects[0], last = rects[rects.length - 1];
-    const tw = tip.offsetWidth, th = tip.offsetHeight;
-    const left = Math.min(Math.max(8, first.left + first.width / 2 - tw / 2), Math.max(8, window.innerWidth - tw - 8));
-    let top = first.top - th - 8;                       /* 優先放在標示上方，才不會蓋到下面的處置按鈕 */
-    if (top < 8){
-      top = last.bottom + 8;
-      const vb = box.querySelector('.vbtns');
-      if (vb){ const r = vb.getBoundingClientRect(); if (top < r.bottom && top + th > r.top) top = 8; }
+function hlListBind(box){
+  box.querySelectorAll('.hlrow').forEach(function(row){
+    function go(){
+      box.querySelectorAll('mark.hl[data-mi="'+row.dataset.mi+'"]').forEach(function(el){ el.classList.add('flash'); setTimeout(function(){ el.classList.remove('flash'); }, 600); });
     }
-    tip.style.left = left + 'px'; tip.style.top = top + 'px';
-  }
-  function show(el){
-    const m = it.marks[parseInt(el.dataset.mi, 10)];
-    tip.innerHTML = '<b>'+esc(m.q)+'</b><span>'+esc(m.hint)+'</span>';
-    tip.hidden = false; tip.style.left = '0px'; tip.style.top = '0px'; place(el);
-  }
-  box.querySelectorAll('mark.hl').forEach(function(el){
-    let ptype = 'mouse';
-    el.addEventListener('pointerdown', function(e){ ptype = e.pointerType || 'mouse'; });
-    el.addEventListener('pointerenter', function(e){ if (e.pointerType === 'mouse') show(el); });
-    el.addEventListener('pointerleave', function(e){ if (e.pointerType === 'mouse') tip.hidden = true; });
-    el.addEventListener('click', function(){ if (ptype !== 'mouse'){ if (tip.hidden || tip._for !== el){ show(el); tip._for = el; } else { tip.hidden = true; tip._for = null; } } });
-    el.addEventListener('focus', function(){ show(el); });
-    el.addEventListener('blur', function(){ tip.hidden = true; });
+    row.addEventListener('click', go);
+    row.addEventListener('keydown', function(e){ if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); go(); } });
   });
+}
+/* 對照組：送出後在回饋之上顯示「安姐的留言」（外觀同受試者自己的留言卡，不顯示類別、無編輯／刪除） */
+function notesHtml(it){
+  return '<div class="anotes"><div class="hlt">安姐的留言</div><div class="cmlist">' + it.notes.map(function(m){
+    return '<div class="cmitem"><div class="cmmeta">'+esc(prepSum(m.span))+'</div><div class="cmtxt">'+esc(m.text)+'</div></div>'; }).join('') + '</div></div>';
 }
 
 function prepShow(){
@@ -1300,13 +1300,15 @@ function prepShow(){
   PREP.picked = null; PREP.cardAt = performance.now();
   /* 練習直接用第二輪的段落留言工具：RV.cur／RV.post 指向練習貼文，RV.prepIt 帶標示（對照組無標示） */
   RV.cur = { id:p.id, t0:performance.now(), basis_order: shuffled(BASIS.map(function(b){ return b.id; })), comments:[], locked:false };
-  RV.post = p; RV.verdict = null; RV.box = null; RV.prepIt = it.marks.length ? it : null;
+  RV.post = p; RV.verdict = null; RV.box = null; RV.prepIt = it;
   cmHide();
   box.innerHTML = '<div class="prepcard queue">'
-    + '<div class="qhead"><span>管理團隊案例 '+PREP.stage+' / '+n+'</span></div>'
+    + '<div class="qhead"><span>安姐的案例 '+PREP.stage+' / '+n+'</span></div>'
+    + (it.marks.length ? '<p class="hlintro">黃色是安姐圈出來的地方。先看看下面的問題，再決定怎麼處理。</p>' : '')
     + '<div class="ph">'+avHtml(p)+'<div class="pm"><div class="pn"><span class="pf" data-f="poster">'+cmHtml(p.poster.name, 'poster')+'</span></div><div class="ps">'+posterSub(p)+'</div></div></div>'
     + (DEV ? rtagsHtml(p, true) + pendingTag(p) : '')
     + '<div class="pb">'+(p.title ? '<b class="pf" data-f="title">'+cmHtml(p.title, 'title')+'</b>' : '')+'<span class="pf" data-f="body">'+cmHtml(p.body, 'body')+'</span></div>'
+    + (it.marks.length ? hlListHtml(it) : '')
     + '<div class="decide"><div class="vbtns">'
     +   '<button class="vbtn pass" data-v="pass" aria-pressed="false">放行</button>'
     +   '<button class="vbtn warn" data-v="warn" aria-pressed="false">加註提醒後放行</button>'
@@ -1315,7 +1317,7 @@ function prepShow(){
     + '<div class="qfoot" id="prepFoot" hidden><span class="hint" id="rvHint"></span><button class="btn primary" id="rvSubmit" disabled>送出</button></div>'
     + '<div id="prepFb"></div></div></div>';
   box.querySelectorAll('.vbtn').forEach(function(b){ b.onclick = function(){ prepPick(b.dataset.v); }; });
-  if (RV.prepIt) hlBind(box, it);
+  if (it.marks.length) hlListBind(box);
 }
 function prepPick(v){
   if (PREP.picked) return;
@@ -1332,11 +1334,12 @@ function prepSubmit(){
   const it = PREP.items[PREP.stage-1], n = PREP.items.length, v = PREP.picked;
   if (!v || cmActive().length < 1) return;
   const writeMs = Math.round(performance.now() - PREP.pickAt), tier = it.tiers[v];
-  RV.cur.locked = true; cmHide();
+  RV.cur.locked = true; RV.cur.revealed = true; cmHide(); cmRefreshText();
+  byId('m-scaffold').querySelectorAll('.hln').forEach(function(el){ el.hidden = false; });
   byId('rvSub').querySelectorAll('button').forEach(function(b){ b.disabled = true; });
   byId('prepFoot').hidden = true;
   PREP.fbAt = performance.now();
-  byId('prepFb').innerHTML = '<div class="prepfb">'
+  byId('prepFb').innerHTML = (it.marks.length ? '' : notesHtml(it)) + '<div class="prepfb">'
     + '<span class="ftier '+tier+'">'+TIER_TXT[tier]+'</span>'
     + '<p><b>'+esc(it.fb.head)+'</b> '+esc(it.fb.text)+'</p>'
     + '<div class="fnext"><button class="btn primary" id="prepNext">'+(PREP.stage === n ? '繼續' : '下一則')+'</button></div></div>';
@@ -1464,17 +1467,21 @@ function cmHtml(text, field){
   if (RV.prepIt) RV.prepIt.marks.forEach(function(m, mi){ if (m.where !== field) return; const i = text.indexOf(m.span); if (i >= 0) hls.push({s:i, e:i + m.span.length, mi:mi}); });
   hls.sort(function(a, b){ return a.s - b.s; });
   const hl = hls.filter(function(x, k, arr){ return k === 0 || x.s >= arr[k-1].e; });
+  const pns = [];                                   /* 送出後：安姐的留言對應段落，淺灰底線 */
+  if (RV.prepIt && RV.cur && RV.cur.revealed) RV.prepIt.notes.forEach(function(m){ if (m.where !== field) return; const i = text.indexOf(m.span); if (i >= 0) pns.push({s:i, e:i + m.span.length}); });
   const bs = {0:1}; bs[text.length] = 1;
-  notes.forEach(function(x){ bs[x.c.start] = 1; bs[x.c.end] = 1; }); hl.forEach(function(x){ bs[x.s] = 1; bs[x.e] = 1; });
+  notes.forEach(function(x){ bs[x.c.start] = 1; bs[x.c.end] = 1; }); hl.forEach(function(x){ bs[x.s] = 1; bs[x.e] = 1; }); pns.forEach(function(x){ bs[x.s] = 1; bs[x.e] = 1; });
   const pts = Object.keys(bs).map(Number).sort(function(a, b){ return a - b; });
-  let out = '';
+  let out = ''; const seen = {};
   for (let k = 0; k < pts.length - 1; k++){
     const a = pts[k], b = pts[k+1];
     let seg = esc(text.slice(a, b));
     const n = notes.filter(function(x){ return x.c.start <= a && b <= x.c.end; })[0];
     const h = hl.filter(function(x){ return x.s <= a && b <= x.e; })[0];
+    const g = pns.filter(function(x){ return x.s <= a && b <= x.e; })[0];
     if (n) seg = '<mark class="note" data-n="'+n.i+'">' + seg + '</mark>';
-    if (h) seg = '<mark class="hl" tabindex="0" data-mi="'+h.mi+'">' + seg + '</mark>';
+    if (g) seg = '<mark class="pn">' + seg + '</mark>';
+    if (h){ const no = seen[h.mi] ? '' : ' data-no="'+CIRC[h.mi]+'"'; seen[h.mi] = 1; seg = '<mark class="hl" data-mi="'+h.mi+'"'+no+'>' + seg + '</mark>'; }
     out += seg;
   }
   return out;
@@ -1484,7 +1491,6 @@ function cmRefreshText(){
   const p = RV.post;
   const src = {poster:p.poster.name, title:p.title, body:p.body};
   document.querySelectorAll('#rvStage .pf, #m-scaffold .pf').forEach(function(el){ el.innerHTML = cmHtml(src[el.dataset.f], el.dataset.f); });
-  if (RV.prepIt) hlBind(byId('m-scaffold'), RV.prepIt);
 }
 function cmAnchorLabel(c){
   if (c.anchor === 'missing') return '貼文沒寫到的事';
