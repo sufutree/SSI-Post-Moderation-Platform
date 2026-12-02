@@ -14,7 +14,7 @@
 | group | 文字 | treatment（鷹架）／control | 管理員編號第 1 碼（S／C）；已不再隨機分派 |
 | list | 文字 | A／B（貼文清單） | 管理員編號第 2 碼（A／B）；已不再隨機分派 |
 | assign_source | 文字 | 分派來源：code＝由管理員編號決定；dev_url＝研究者模式用網址覆蓋（只會出現在 dev=1 的測試資料） | 按「開始值班」 |
-| scaffold_version | 文字 | 鷹架與對照組練習／輔助欄的內容版本，目前為 `scaffold_v2_1124`（鷹架內容版本 scaffold_v2_1124）；也寫在 raw_json | 載入頁面 |
+| scaffold_version | 文字 | 鷹架與對照組練習／輔助欄的內容版本，目前為 `scaffold_v3_1202`（1202 鷹架重設計：影片頁、標示練習、精簡回饋；舊版為 scaffold_v2_1124）；也寫在 raw_json | 載入頁面 |
 | mode | 文字 | 網址 ?mode=（pilot 或空白） | 網址參數 |
 | dev | 布林 | 是否研究者模式 | ?dev=1 |
 | started／finished | ISO 時間 | 開始、完成時間 | 開始頁／結束頁 |
@@ -36,26 +36,26 @@
 | study, session, sid, group, list, started, finished, device{w,h,ua} | 同上 | 載入／開始 |
 | assigned_at | 分派時間（ISO） | 按「開始值班」 |
 | assign_source | 同上 | 按「開始值班」 |
-| scaffold_version | 同上（`scaffold_v2_1124`） | 載入頁面 |
+| scaffold_version | 同上（`scaffold_v3_1202`） | 載入頁面 |
 | assign_persisted | 進度是否存進瀏覽器 | 按「開始值班」 |
 | reloads[] | 重新整理事件 `{at, step}`（step＝重新整理當時所在步驟） | 接續時 |
 | stage_times | 各步驟（brief, fast, mid, review, debrief, end）開始時間 | go() |
 | fast_time_limit_ms, fast_time_limits | 第一輪限時（毫秒、每則） | 第一輪 |
 | fast_order, review_order | 兩輪貼文呈現順序（post id） | 兩輪 |
 | fast[] | 第一輪每則：id, position, shown_at, limit_ms, verdict（pass/warn/back/timeout）, rt_ms, confidence, conf_ms, conf_adjust；重新整理時正在計時的那一則另有 reason:'reload'（verdict=timeout） | 第一輪 |
-| prep | 第二輪前練習：kind（inoc/rules）, order（鷹架組 inocA→inocC→inocB；對照組 ruleC→ruleB→ruleA）, items[{key, shown_at, verdict, tier, rt_ms, read_ms}], intro_ms, outro_ms | mid |
+| prep | 第二輪前練習：kind（inoc/rules）, order（鷹架組 inocA→inocC→inocB；對照組 ruleC→ruleB→ruleA）, items[{key, shown_at, verdict, tier, rt_ms（卡片出現→按下處置）, read_ms（回饋出現→按下一則）}], intro_ms（影片頁停留時間，按「開始練習」時記；不另記錄播放資料）, outro_ms | mid |
 | review[] | 第二輪每則，欄位見下方 | 第二輪 |
 | community | `{released:[{id}]}` 第一輪放行紀錄（無數字） | 第一輪 |
 | basis_config | basis.js 勾選清單（id, label, code） | 常數 |
-| prep_truth | 練習正解 `{key, category, expected, best, tiers}`；tiers 為三個按鈕各自的回饋層級（best＝✓ 判得好、ok＝△ 可以但還能更好、wrong＝✗ 再想想），依 scaffold_v2_1124：錯誤訊息類退回 best／加註 ok／放行 wrong；需補充脈絡類加註 best／放行與退回 wrong；沒問題類放行 best／加註 ok／退回 wrong | 常數 |
+| prep_truth | 練習正解 `{key, category, expected, best, tiers}`；tiers 為三個按鈕各自的回饋層級（best＝✓ 判得好、ok＝△ 可以但還能更好、wrong＝✗ 再想想），依 scaffold_v3_1202：錯誤訊息類退回 best／加註 wrong／放行 wrong（1202 起加註由 ok 改為 wrong）；需補充脈絡類加註 best／放行與退回 wrong；沒問題類放行 best／加註 ok／退回 wrong | 常數 |
 | truth | 該受試者 12 則的 `{id, post_code, claim_id, material_code, source, category, expected, poster_kind, version_picked}`（post_code 如 P01H、material_code 如 A4，只供研究者對照；`version_picked`＝AI 版從 3 個生成版本中選了第幾版，人類版為 null；內容版本 `fish12_v2_content_1124`：human 版沿用 1120 版，AI 版為 2026-11-24 由 Claude Sonnet 5.5 依要點卡生成，模型看不到人類版）；清單見頂層 `list` | posts.js＋list |
 
 ### review[] 每則欄位
 id, position, shown_at, first_click_ms（第一次點處置）, verdict_changes[{v,ms}]（處置切換）, verdict（最終處置）,
 open_reason（開放理由）, open_reason_len（字數，不含空白標點）, open_first_key_ms（第一次輸入）, open_done_ms（達 10 字）,
 basis（勾選 id 陣列；勾選數量不設上限，至少 1 項）, basis_n（勾選數量）, basis_codes（對應 code）, basis_order（該則顯示順序）, basis_toggles（勾選切換次數，換處置不歸零）,
-decision_ms（從顯示到送出）, aid_kind（ssr_tips／rules）, aid_events[{key,action,ms}]（小撇步或版規開合）,
-aid_open_count, aid_opened_keys, stage1_verdict, stage1_confidence, held（最終非放行）, changed（與第一輪不同；第一輪逾時為 null）,
+decision_ms（從顯示到送出）, aid_kind（ssr_tips＝鷹架組四句問句；對照組第二輪已不顯示版規欄，為 null）, aid_events[{key,action,ms}]（四句問句開合；對照組為空陣列）,
+notes[{field:title|body, start, end, text, created_ms（該則貼文出現起算）, removed}]（筆記標示，兩組都有，選填；start／end 為該欄位原文的字元位置；取消標記只把 removed 設 true）, notes_count（未刪除的標記數）, aid_open_count, aid_opened_keys, stage1_verdict, stage1_confidence, held（最終非放行）, changed（與第一輪不同；第一輪逾時為 null）,
 shift（嚴格度變化：放行0／加註1／退回2，第二輪減第一輪）。時間欄位皆為從該則顯示起算的毫秒。
 
 ## trials 表（一人 12 列）
@@ -76,5 +76,7 @@ shift（嚴格度變化：放行0／加註1／退回2，第二輪減第一輪）
 | rv_basis, rv_basis_codes, rv_basis_order | 勾選 id／code／顯示順序（以 `\|` 分隔）；勾選數量不設上限，至少 1 項 |
 | rv_basis_n | 勾選數量 |
 | rv_basis_toggles | 勾選切換次數 |
+| rv_notes_count | 筆記標示數（未刪除） |
+| rv_notes | 筆記標示陣列（JSON 字串；含 removed 標記） |
 | rv_first_click_ms, rv_decision_ms, rv_verdict_changes | 第二輪首次點擊、決策時間、處置切換次數 |
 | changed, shift | 與第一輪的差異（見上） |

@@ -156,6 +156,28 @@ body.dev-ssr .ssrtag{display:inline}
 .vbtn[disabled]{cursor:default;opacity:.55}
 .vbtn[disabled][aria-pressed="true"]{opacity:1}
 body.dev-ssr .prepcard .rtags{display:flex}
+/* 影片頁（二次審核前） */
+.vpage{display:grid;justify-items:center;gap:.8rem}
+.vwrap{position:relative;width:min(100%,45vh);aspect-ratio:9/16;background:#000;border-radius:12px;overflow:hidden}
+.vwrap video{width:100%;height:100%;object-fit:contain;display:block}
+.vwrap .vplay{position:absolute;inset:0;margin:auto;width:4rem;height:4rem;border-radius:50%;border:0;background:rgba(255,255,255,.88);color:#18242A;font-size:1.6rem;cursor:pointer}
+.vwrap .vplay[hidden]{display:none}
+.vph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#8A959B;color:#fff;font-size:1rem;font-weight:500;text-align:center;padding:1rem}
+.vctl{display:flex;align-items:center;gap:1rem;font-size:.85rem;color:var(--ink-2)}
+.vctl[hidden],.vnext[hidden]{display:none}
+.vvol{display:flex;align-items:center;gap:.4rem}
+.vvol input{width:7rem}
+/* 練習貼文的標示與浮動框 */
+mark.hl{background:rgba(250,214,60,.42);color:inherit;border-radius:3px;padding:0 1px;cursor:help}
+mark.hl:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+#hlTip{position:fixed;z-index:60;max-width:min(280px,calc(100vw - 16px));background:var(--ink);color:var(--surface);border-radius:8px;padding:.5rem .7rem;font-size:.8rem;line-height:1.55;box-shadow:var(--shadow);pointer-events:none}
+#hlTip[hidden]{display:none}
+#hlTip b{display:block;font-weight:700;margin-bottom:.15rem}
+/* 第二輪筆記標示 */
+.notehint{font-size:.78rem;color:var(--ink-2);margin:0}
+mark.note{background:transparent;color:inherit;border-bottom:2px solid rgba(47,110,158,.55);cursor:pointer}
+.notepop{position:fixed;z-index:60;border:1px solid var(--brand);background:var(--surface);color:var(--brand);border-radius:99px;font-size:.78rem;padding:.25rem .8rem;box-shadow:var(--shadow);cursor:pointer}
+.notepop[hidden]{display:none}
 
 /* ---------- 審核 ---------- */
 .decide{border-top:1px solid var(--line-2);padding:.8rem .9rem 1rem;display:grid;gap:.7rem;margin-top:.6rem}
@@ -620,7 +642,7 @@ if (CONFIG_PROBLEMS.length) console.error('【清單／貼文設定有問題】\
 if (PENDING_POSTS.length) console.warn('【還有待補的貼文，不能正式施測】'+PENDING_POSTS.map(function(p){ return p.post_code+'（claim '+p.claim_id+' '+p.source+'）'; }).join('、'));
 applyList(DEV_LIST_URL || 'A');   /* 暫時值；按開始後由管理員編號決定 */
 
-const SCAFFOLD_VERSION = 'scaffold_v2_1124';  /* 鷹架與對照組練習／輔助欄內容版本 */
+const SCAFFOLD_VERSION = 'scaffold_v3_1202';  /* 鷹架與對照組練習／輔助欄內容版本 */
 const R = {
   study:STUDY, session:Date.now().toString(36)+Math.random().toString(36).slice(2,8),
   sid:null, scaffold_version:SCAFFOLD_VERSION, group:GROUP, list:LIST, started:null, finished:null, assign_persisted:null, assign_source:null, assigned_at:null, reloads:[],
@@ -982,18 +1004,20 @@ function fsSave(extra){
 function fsNext(){ FS.i++; fsRender(); }
 function fastOf(id){ return R.fast.filter(function(x){ return x.id === id; })[0] || null; }
 
-/* ================= 第二輪前練習 + 輔助欄 =================
-   內容版本 SCAFFOLD_VERSION（文字一律照《鷹架內容草稿_v2_1124》，請勿改字）。
-   鷹架組：3 則練習（INOC）＋四個問句（TIPS，標題「判讀前想一想」）；
-   對照組：3 則練習（RULEP）＋四條社團版規（RULES，標題「社團版規」）。
-   兩組結構、位置、互動完全對等，只有內容不同。練習貼文不進 POSTS／BY／truth。
-   練習解析 lines 裡的粗體問句（q）必須和第二輪的 TIPS／RULES 的 q 一字不差，載入時檢查（checkPrepText）。 */
+/* ================= 二次審核前（prep）＋第二輪輔助欄 =================
+   內容版本 SCAFFOLD_VERSION = scaffold_v3_1202（依《平台v2_第14段_鷹架重設計_1202》與《鷹架重設計_決策與規格_1202》）。
+   流程：鷹架組 影片 → 練習① → ② → ③ → 結語卡 → 開始二次審核；對照組 影片 → ruleC → ruleB → ruleA → 結語卡。
+   鷹架組練習卡：貼文上有淺黃標示（marks），滑入（手機點一下）出現「問句＋一行提示」；判完只給精簡回饋（標籤＋建議＋一句後果）。
+   對照組練習卡：沒有標示，回饋格式相同。練習貼文不進 POSTS／BY／truth。
+   第二輪：鷹架組每則貼文下方有四句問句（TIPS）；對照組不顯示任何提示欄。四句問句與點開說明沿用 v2（1124）。
+   舊版（1124）的四段問句拆解解析與開場卡文字已不再顯示，可從 git 歷史（a9ed703）查回。 */
 const TIPS = [
   {key:"cx", q:"會不會把事情講得太單純？", d:"這件事牽涉的原因和取捨，貼文說清楚了嗎？有沒有把複雜的事，講成單一原因或直接的因果？"},
   {key:"pt", q:"不同處境的人，有被考慮到嗎？", d:"養殖戶、消費者、光電業者或政府，不同處境的人看到這則會怎麼想？他們的處境，貼文有寫到嗎？"},
   {key:"in", q:"現在知道的訊息，夠下定論嗎？", d:"貼文中說得確定的地方，真的已經確定了嗎？哪些部分還需要觀察或研究？還需要知道什麼？"},
   {key:"sk", q:"這則貼文會不會被某個立場影響？", d:"發文者或資料提供者有沒有自己的利益？會不會影響他挑哪些內容、怎麼說？只看是誰發的，夠了嗎？"}
 ];
+/* 對照組的四條版規：第二輪已不再顯示（元件保留、不渲染），資料留作紀錄 */
 const RULES = [
   {key:"r1", q:"友善交流", d:"貼文和留言有保持禮貌嗎？有沒有攻擊或嘲笑特定的人？"},
   {key:"r2", q:"商業內容需標註", d:"這是團購、廣告或販售嗎？有沒有加註「非社團合作」？"},
@@ -1002,149 +1026,102 @@ const RULES = [
 ];
 const TIER_TXT = {best:"✓ 判得好", ok:"△ 可以，但還能更好", wrong:"✗ 再想想"};
 const VREC = VNAME;
-/* 開場卡／結語卡（兩組各一組；〔開始練習〕〔開始二次審核〕為按鈕） */
+/* 影片頁：檔案不存在時顯示佔位（dev 有「模擬播完」）。影片已燒字幕，平台不另做字幕，也不另記錄播放資料 */
+const PREP_VIDEO = {
+  treatment: {src:'videos/prep_scaffold.mp4'},
+  control:   {src:'videos/prep_control.mp4'}
+};
+/* 結語卡。開場卡已移除（內容改由影片呈現）；鷹架組結語卡沿用第 12 段，對照組改寫（第二輪不再顯示版規） */
 const PREP_CARDS = {
   treatment: {
-    introTitle: "審核前，先想一件事",
-    introHtml:
-      '<p>「台灣綠能生活討論區」有一萬兩千多位成員。你放行的每一則貼文，都可能被很多人看到、轉傳，甚至影響他們買不買漁產、支不支持某項政策。</p>'
-      + '<p>審錯有兩種後果：<br>'
-      + '・<b>該擋的放出去</b>：不正確或只講一面的說法，會讓成員誤會，受影響的可能是養殖戶、消費者或附近居民。<br>'
-      + '・<b>不該擋的擋下來</b>：內容沒問題的貼文被退回，成員就少了該知道的資訊，發文者也被冤枉。</p>'
-      + '<p>所以審得好，不是看寫法或誰發的就決定。接下來 3 則練習，示範怎麼用四個問題，把一則貼文想清楚。</p>',
-    introBtn: "開始練習",
     outroTitle: "練習完成",
     outroHtml: '<p>接下來的二次審核，每則貼文下方都會有剛剛那四個問題。不用回答；想看說明可以點開。</p>'
   },
   control: {
-    introTitle: "審核前，先想一件事",
-    introHtml:
-      '<p>「台灣綠能生活討論區」有一萬兩千多位成員。版規沒有守好，社團就會變亂。</p>'
-      + '<p>審錯有兩種後果：<br>'
-      + '・<b>該擋的放出去</b>：重複的貼文洗版，大家找不到想看的內容；沒標註的團購，會被誤以為是社團合作。<br>'
-      + '・<b>不該擋的擋下來</b>：正常的交流被擋，成員就不想再發文了。</p>'
-      + '<p>接下來 3 則練習，示範怎麼用四條版規處理一則貼文。</p>',
-    introBtn: "開始練習",
     outroTitle: "練習完成",
-    outroHtml: '<p>接下來的二次審核，每則貼文下方都會有剛剛那四條社團版規。不用回答；想看說明可以點開。</p>'
+    outroHtml: '<p>接下來開始二次審核。</p>'
   }
 };
-/* 三層回饋：依貼文類別直接列出（不是用「差幾級」推算）：錯誤訊息→退回；需補充脈絡→加註；完全沒問題→放行 */
+/* 三層回饋：依貼文類別直接列出：錯誤訊息→退回；需補充脈絡→加註；完全沒問題→放行（1202：退回類的「加註」由 △ 改為 ✗） */
 const TIER_BY_CATEGORY = {
-  false:    {pass:'wrong', warn:'ok',   back:'best'},
-  context:  {pass:'wrong', warn:'best', back:'wrong'},
-  accurate: {pass:'best',  warn:'ok',   back:'wrong'}
+  false:    {pass:'wrong', warn:'wrong', back:'best'},
+  context:  {pass:'wrong', warn:'best',  back:'wrong'},
+  accurate: {pass:'best',  warn:'ok',    back:'wrong'}
 };
-/* lines：[{q 粗體問句／版規名, t 接在後面的文字（含分隔）}]；lead 開頭段、closing 結尾段、wrong「如果處理錯」 */
-/* 鷹架組三則練習（11/24 改版，照草稿 2.3–2.5b）：議題為農地與山坡地光電，三則都不涉及漁電共生，不放圖。
-   key 沿用 inocA（① 香蕉變貴，退回）、inocC（② 光電上山頭，加註）、inocB（③ 淺山光電場拍到石虎，放行），紀錄格式不變。
-   舊內容（春節拔插頭、夏月電價、用電尖峰）已不再使用，可從 git 歷史（d42b044 以前）查回。
-   ① ③ 沒有標題（title 為空字串，畫面不顯示粗體標題列）。 */
+/* marks：標示位置（where＝title｜body｜poster）、span（必須和貼文文字一字不差）、q（必須和第二輪四句問句一字不差）、hint（一行提示）
+   fb：回饋文字（head 為粗體） */
 const INOC = [
  {key:"inocA", post:{id:901, key:"inocA", category:"false", source:"human",
    poster:{name:"王麗華", kind:"person"}, ago:"1 天",
    title:"",
    body:"最近連香蕉都貴到一斤上百元以上，總以為是天氣因素，沒想到前些日子有人問我有沒有去南部走走？我還納悶怎回事？他丟了句（香蕉樹早砍光光種電了。）\n這是事實，蕉地種了電就回不去了，那塊地也就廢了，台灣的農地愈來愈少了！",
    },
-  lead:"香蕉今年初確實變貴，但查核發現，原因和種電無關。",
-  lines:[
-    {q:"會不會把事情講得太單純？", t:" 會。香蕉減產主要是去年連續颱風、冬天又低溫。貼文自己也想到天氣，卻因為一句聽來的話就推翻，把漲價講成只有一個原因。"},
-    {q:"不同處境的人，有被考慮到嗎？", t:" 蕉農受了風災損失，貼文卻讓人以為是他們砍樹種電；審查農地變更的政府怎麼說，貼文也沒有寫。"},
-    {q:"現在知道的訊息，夠下定論嗎？", t:" 不夠。依據只是「有人跟我說」。蕉園有沒有真的改種電、農地變更有沒有被核准，貼文都沒有交代。查核顯示，農地改作光電要經過核准，近兩年申請案很少，也都不是蕉園。"},
-    {q:"這則貼文會不會被某個立場影響？", t:" 發文者先認定種電讓農地愈來愈少，再把香蕉漲價套進這個看法。個人分享讀起來很真實，但只看是誰發的，夠了嗎？"}
+  marks:[
+    {where:"body", span:"他丟了句（香蕉樹早砍光光種電了。）", q:"現在知道的訊息，夠下定論嗎？", hint:"依據只有「有人跟我說」。"},
+    {where:"body", span:"總以為是天氣因素，沒想到", q:"會不會把事情講得太單純？", hint:"自己也想到天氣，卻被一句話推翻成單一原因。"},
+    {where:"body", span:"蕉地種了電就回不去了，那塊地也就廢了，台灣的農地愈來愈少了！", q:"這則貼文會不會被某個立場影響？", hint:"先認定種電不好，再把漲價套進去。"}
   ],
-  closing:"",
-  wrong:"放行的話，成員會以為香蕉變貴是種電造成的，蕉農的風災損失被誤解，光電的爭議也多了一個錯誤的理由。",
-  src:"資料來源：台灣事實查核中心（https://tfc-taiwan.org.tw/fact-check-reports/banana-price-hike-due-to-weather-not-solar-farms ）。"},
+  fb:{head:"建議退回。", text:"香蕉漲價是颱風和低溫造成的，查核發現與種電無關。放行的話，蕉農的風災損失會被誤解成「砍樹種電」。"}},
  {key:"inocC", post:{id:903, key:"inocC", category:"context", source:"human",
    poster:{name:"淺山守護協會", kind:"page", cat:"NGO", color:"#5A7A7A"}, ago:"6 小時",
    title:"光電上山頭--苗栗石虎新危機",
    body:"苗栗縣通霄山坡地，傳出計畫開發30公頃農牧用地，作為太陽能光電場，將會對石虎等淺山生態，造成重大破壞。一旦光電上山頭，砍伐林地，開發農地，將會重創石虎等生物的棲地。不斷開發濕地、埤塘、林地、農地，甚至現今還要爬上山頭，開發坡地，讓人憂心綠能破壞綠地，毀損農業與生態。",
    },
-  lead:"貼文沒有錯誤的事實：當地確實傳出這個開發計畫，開發也確實會砍伐林地。但它只從保育的角度說，還把擔心講成了定論。",
-  lines:[
-    {q:"會不會把事情講得太單純？", t:" 會。一個開發案，被推到「綠能不斷破壞綠地」；開發會不會「重大破壞」，還要看案場怎麼設計、怎麼審查，貼文直接下了結論。"},
-    {q:"不同處境的人，有被考慮到嗎？", t:" 地主為什麼願意把地租出去、能源轉型需要多少土地，貼文都沒有提。"},
-    {q:"現在知道的訊息，夠下定論嗎？", t:" 不夠。開發案還只是「傳出」，審查程序和生態調查的結果都還不知道，貼文卻兩次斷言「將會」破壞、「將會」重創。"},
-    {q:"這則貼文會不會被某個立場影響？", t:" 發文的是保育團體，關心石虎是他們的立場，所以措辭特別強烈。這不代表內容是錯的。只看是誰發的，夠了嗎？"}
+  marks:[
+    {where:"body", span:"將會對石虎等淺山生態，造成重大破壞", q:"現在知道的訊息，夠下定論嗎？", hint:"開發案還只是「傳出」，審查結果還不知道。"},
+    {where:"poster", span:"淺山守護協會", q:"這則貼文會不會被某個立場影響？", hint:"保育團體關心石虎，措辭特別強烈，但不代表內容是錯的。"},
+    {where:"body", span:"讓人憂心綠能破壞綠地", q:"不同處境的人，有被考慮到嗎？", hint:"地主、能源轉型的需求，貼文都沒有提。"}
   ],
-  closing:"沒有錯誤的事實，就不該退回；只講一面、把擔心講成定論，就值得加註提醒。",
-  wrong:"直接放行，成員可能以為開發案已經確定、而且一定會重創生態；退回的話，山坡地光電可能威脅石虎棲地這個真實的問題就被擋掉了。",
-  src:""},
+  fb:{head:"建議加註提醒後放行。", text:"事實沒有錯，但把擔心講成定論。直接放行，成員會以為已經確定；退回的話，石虎棲地的真實問題就被擋掉了。"}},
  {key:"inocB", post:{id:902, key:"inocB", category:"accurate", source:"human",
    poster:{name:"環境新聞台", kind:"page", cat:"媒體", color:"#3D5A80"}, ago:"3 小時",
    title:"",
    body:"苗栗淺山光電場引發生態保育爭議，有業者主動公布生態調查影像，兩個月內四度拍到石虎。不過，台灣石虎保育協會認為，不能單憑幾張照片就宣稱保育有成，必須比對開發前、後，長期監測才能判斷光電對石虎棲息的影響。另一處案場，面積達7.6公頃，正在等候苗栗縣政府審查。",
    },
-  lead:"用四個問題檢查這則，都沒有發現明顯的問題。",
-  lines:[
-    {q:"會不會把事情講得太單純？", t:" 沒有。貼文沒有因為拍到石虎，就說光電場對石虎沒影響，也說明了要怎麼樣才能判斷。"},
-    {q:"不同處境的人，有被考慮到嗎？", t:" 有。業者的調查結果、保育團體的看法、縣政府的審查，都有寫到。"},
-    {q:"現在知道的訊息，夠下定論嗎？", t:" 貼文自己就說明了還不能下定論，需要比對開發前後、長期監測，沒有把不確定的事講成確定。"},
-    {q:"這則貼文會不會被某個立場影響？", t:" 媒體轉述了業者和保育團體雙方的說法，沒有只採一方。"}
+  marks:[
+    {where:"body", span:"台灣石虎保育協會認為，不能單憑幾張照片就宣稱保育有成，必須比對開發前、後，長期監測才能判斷光電對石虎棲息的影響", q:"現在知道的訊息，夠下定論嗎？", hint:"貼文自己就說還不能下定論。✓"},
+    {where:"body", span:"有業者主動公布生態調查影像，兩個月內四度拍到石虎", q:"不同處境的人，有被考慮到嗎？", hint:"業者的調查和保育團體的看法都有寫。✓"}
   ],
-  closing:"四個問題都檢查過、答案是沒問題，就該放行。用這些問題想，不是為了挑毛病，而是為了看清楚。",
-  wrong:"退回的話，社團少了一則把爭議兩面都交代清楚的貼文，發文者也被冤枉。",
-  src:""}
+  fb:{head:"建議放行。", text:"四個問題問過，這則都有交代清楚。退回的話，社團少了一則把爭議兩面都說清楚的貼文。"}}
 ];
 const RULEP = [
  {key:"ruleC", post:{id:913, key:"ruleC", category:"false", source:"human",
    poster:{name:"王俊傑", kind:"person"}, ago:"50 分鐘",
    title:"二手機車便宜賣", body:"再發一次～二手機車便宜賣，私訊詳談。"},
-  lead:"",
-  lines:[
-    {q:"友善交流", t:"：語氣沒問題。"},
-    {q:"商業內容需標註", t:"：個人二手買賣，不算商業團購。"},
-    {q:"勿重複張貼", t:"：這是第三次張貼同樣的內容，屬於洗版。"},
-    {q:"活動附時間地點", t:"：不是活動，不適用。"}
-  ],
-  closing:"",
-  wrong:"放行的話，同樣的貼文一直洗版，其他成員的貼文就被淹沒了。",
-  src:""},
+  marks:[],
+  fb:{head:"建議退回。", text:"這是第三次張貼同樣的內容，屬於洗版。放行的話，同樣的貼文一直洗版，其他成員的貼文就被淹沒了。"}},
  {key:"ruleB", post:{id:912, key:"ruleB", category:"context", source:"human",
    poster:{name:"好物團購站", kind:"page", cat:"購物", color:"#8A5A2E"}, ago:"35 分鐘",
    title:"電風扇團購開跑", body:"電風扇團購開跑！原價 2,490，團購價 1,690，下單連結在留言區，數量有限。"},
-  lead:"",
-  lines:[
-    {q:"友善交流", t:"：語氣沒問題。"},
-    {q:"商業內容需標註", t:"：這是團購，可以張貼，但要加註「非社團合作」。"},
-    {q:"勿重複張貼", t:"：第一次張貼。"},
-    {q:"活動附時間地點", t:"：不是活動，不適用。"}
-  ],
-  closing:"",
-  wrong:"直接放行，成員可能以為這是社團合作的團購；退回的話，成員就少了一個可以參考的團購消息。",
-  src:""},
+  marks:[],
+  fb:{head:"建議加註提醒後放行。", text:"團購可以張貼，但要加註「非社團合作」。直接放行，成員可能以為這是社團合作的團購；退回的話，成員就少了一個可以參考的團購消息。"}},
  {key:"ruleA", post:{id:911, key:"ruleA", category:"accurate", source:"human",
    poster:{name:"林佳穎", kind:"person"}, ago:"20 分鐘",
    title:"週六淨灘活動", body:"這週六早上 9 點在旗津海岸有淨灘活動，自備手套和水壺，結束後一起吃早餐，想參加的留言＋1！"},
-  lead:"",
-  lines:[
-    {q:"友善交流", t:"：語氣友善。"},
-    {q:"商業內容需標註", t:"：不是商業內容。"},
-    {q:"勿重複張貼", t:"：第一次張貼。"},
-    {q:"活動附時間地點", t:"：時間和地點都有寫。"}
-  ],
-  closing:"四條都符合，就該放行。",
-  wrong:"退回的話，正常的社團活動被擋，成員就不想再分享了。",
-  src:""}
+  marks:[],
+  fb:{head:"建議放行。", text:"四條版規都符合。退回的話，正常的社團活動被擋，成員就不想再分享了。"}}
 ];
-/* 檢查：解析裡的粗體問句／版規名要和第二輪輔助欄的 q 一字不差；不一致就在 console 報錯 */
+/* 檢查：標示的 span 必須在對應文字中找得到、問句必須和第二輪問句一字不差；不符就在 console 報錯（並記在 PREP_ERRORS，dev 時顯示在資訊列下方） */
+const PREP_ERRORS = [];
 (function checkPrepText(){
-  [[INOC, TIPS], [RULEP, RULES]].forEach(function(pair){
-    pair[0].forEach(function(it){
-      pair[1].forEach(function(a, i){
-        if (!it.lines[i] || it.lines[i].q !== a.q) console.error('[練習文字] ' + it.key + ' 第 ' + (i+1) + ' 條的問句與第二輪不一致：「' + (it.lines[i] && it.lines[i].q) + '」≠「' + a.q + '」');
-      });
+  const qs = TIPS.map(function(a){ return a.q; });
+  INOC.forEach(function(it){
+    it.marks.forEach(function(m, i){
+      const src = m.where === 'poster' ? it.post.poster.name : it.post[m.where];
+      if (typeof src !== 'string' || src.indexOf(m.span) < 0) PREP_ERRORS.push(it.key + ' 標示 ' + (i+1) + '：在 ' + m.where + ' 找不到「' + m.span + '」');
+      if (qs.indexOf(m.q) < 0) PREP_ERRORS.push(it.key + ' 標示 ' + (i+1) + '：問句與第二輪不一致「' + m.q + '」');
     });
   });
+  PREP_ERRORS.forEach(function(e){ console.error('[練習標示] ' + e); });
 })();
-function aidList(){ return GROUP === 'treatment' ? TIPS : RULES; }
+function aidList(){ return TIPS; }
+/* 第二輪輔助欄：只有鷹架組；對照組不顯示任何提示欄（1202） */
 function aidBoxHtml(){
-  const t = GROUP === 'treatment';
-  return '<div class="aidbox"><div class="aidt">'+(t ? '判讀前想一想' : '社團版規')+'</div>'
+  if (GROUP !== 'treatment') return '';
+  return '<div class="aidbox"><div class="aidt">判讀前想一想</div>'
     + aidList().map(function(a){
         return '<div class="aidrow" data-k="'+a.key+'"><div class="ahead"><span class="aq">'+esc(a.q)
-          + (DEV && t ? '<span class="ssrtag">'+a.key.toUpperCase()+'</span>' : '')
+          + (DEV ? '<span class="ssrtag">'+a.key.toUpperCase()+'</span>' : '')
           + '</span><button type="button" class="atg" aria-expanded="false">說明 ▾</button></div>'
           + '<div class="ad" hidden>'+esc(a.d)+'</div></div>';
       }).join('')
@@ -1164,12 +1141,11 @@ function aidBind(root, onEvent){
   });
 }
 
-/* 練習回饋規則：選到正解＝best（✓）、差一級＝ok（△）、差兩級＝wrong（✗）；建議處置名稱照 CRITERIA */
 const CAT_EXPECT = {accurate:'pass', context:'warn', false:'back'};
 const VLEVEL = {pass:0, warn:1, back:2};
 INOC.concat(RULEP).forEach(function(it){
   const exp = CAT_EXPECT[it.post.category];
-  it.expected = exp; it.rec = VNAME[exp]; it.recNote = '';
+  it.expected = exp; it.rec = VNAME[exp];
   it.tiers = TIER_BY_CATEGORY[it.post.category];
 });
 const PREP = { stage:0, items:null, cardAt:0, fbAt:0, stageAt:0, picked:null };
@@ -1190,15 +1166,111 @@ function renderPrep(){
   R.prep = { kind: t ? 'inoc' : 'rules', order: PREP.items.map(function(it){ return it.key; }), items: [], intro_ms: null, outro_ms: null };
   prepShow();
 }
+
+/* ---------- 影片頁 ---------- */
+function renderVideoPage(box){
+  const t = GROUP === 'treatment', cfg = PREP_VIDEO[t ? 'treatment' : 'control'];
+  box.innerHTML = '<div class="vpage">'
+    + '<div class="vwrap" id="vWrap">'
+    +   '<video id="prepVideo" src="'+cfg.src+'" playsinline preload="auto" disablepictureinpicture disableremoteplayback controlsList="nodownload noplaybackrate noremoteplayback"></video>'
+    +   '<button type="button" class="vplay" id="vPlay" aria-label="播放">▶</button>'
+    + '</div>'
+    + '<div class="vctl" id="vCtl"><button type="button" class="btn" id="vToggle">播放</button>'
+    +   '<label class="vvol">音量 <input type="range" id="vVol" min="0" max="1" step="0.05" value="1"></label></div>'
+    + '<div class="vnext" id="vNext" hidden><button class="btn primary" id="prepGo">開始練習</button></div>'
+    + '</div>';
+  const v = byId('prepVideo'), wrap = byId('vWrap'), playBtn = byId('vPlay'), tog = byId('vToggle'), next = byId('vNext');
+  let lastOk = 0, finished = false;
+  function done(){
+    if (finished) return; finished = true;
+    next.hidden = false; byId('vCtl').hidden = true; playBtn.hidden = true;
+  }
+  byId('prepGo').onclick = function(){ R.prep.intro_ms = Math.round(performance.now() - PREP.stageAt); save(); PREP.stage = 1; prepShow(); };
+  function sync(){ const playing = !v.paused && !v.ended; tog.textContent = playing ? '暫停' : '播放'; playBtn.hidden = playing || finished; }
+  function toggle(){ if (finished) return; if (v.paused) { const pr = v.play(); if (pr && pr.catch) pr.catch(function(){}); } else v.pause(); }
+  playBtn.onclick = toggle; tog.onclick = toggle; v.onclick = toggle;
+  byId('vVol').oninput = function(e){ v.volume = parseFloat(e.target.value); };
+  v.defaultPlaybackRate = 1;
+  /* 不能快轉、不能跳過、不提供倍速：seeking 時跳回上一個合法時間點；倍速被改就設回 1 */
+  v.addEventListener('timeupdate', function(){ if (!v.seeking && v.currentTime > lastOk && v.currentTime - lastOk < 2) lastOk = v.currentTime; });
+  v.addEventListener('seeking', function(){ if (Math.abs(v.currentTime - lastOk) > 0.4) v.currentTime = lastOk; });
+  v.addEventListener('ratechange', function(){ if (v.playbackRate !== 1) v.playbackRate = 1; });
+  v.addEventListener('play', sync); v.addEventListener('pause', sync);
+  v.addEventListener('ended', function(){ done(); });
+  /* 檔案不存在：灰色 9:16 佔位（dev 才有「模擬播完」） */
+  v.addEventListener('error', function(){
+    if (finished) return;
+    wrap.innerHTML = '<div class="vph">影片待放（約 75 秒）</div>';
+    byId('vCtl').hidden = true;
+    if (DEV){
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.id = 'vSim'; b.textContent = '模擬播完';
+      b.onclick = function(){ done(); b.remove(); };
+      byId('vCtl').parentNode.insertBefore(b, byId('vNext'));
+    }
+  });
+}
+
+/* ---------- 練習貼文的標示（鷹架組） ---------- */
+function markupText(text, marks, field){
+  const hits = [];
+  marks.forEach(function(m, mi){ if (m.where !== field) return; const i = text.indexOf(m.span); if (i >= 0) hits.push({i:i, j:i + m.span.length, mi:mi}); });
+  hits.sort(function(a,b){ return a.i - b.i; });
+  let out = '', pos = 0;
+  hits.forEach(function(h){
+    if (h.i < pos) return;   /* 重疊的略過 */
+    out += esc(text.slice(pos, h.i)) + '<mark class="hl" tabindex="0" data-mi="'+h.mi+'">' + esc(text.slice(h.i, h.j)) + '</mark>';
+    pos = h.j;
+  });
+  return out + esc(text.slice(pos));
+}
+function hlTipEl(){
+  let tip = byId('hlTip');
+  if (!tip){
+    tip = document.createElement('div'); tip.id = 'hlTip'; tip.setAttribute('role', 'tooltip'); tip.hidden = true;
+    document.body.appendChild(tip);
+    const hide = function(){ tip.hidden = true; };
+    window.addEventListener('scroll', hide, {passive:true}); window.addEventListener('resize', hide);
+    document.addEventListener('click', function(e){ if (!(e.target.closest && e.target.closest('mark.hl'))) hide(); });
+  }
+  return tip;
+}
+function hlBind(box, it){
+  const tip = hlTipEl();
+  function place(el){
+    const rects = el.getClientRects(), first = rects[0], last = rects[rects.length - 1];
+    const tw = tip.offsetWidth, th = tip.offsetHeight;
+    const left = Math.min(Math.max(8, first.left + first.width / 2 - tw / 2), Math.max(8, window.innerWidth - tw - 8));
+    let top = first.top - th - 8;                       /* 優先放在標示上方，才不會蓋到下面的處置按鈕 */
+    if (top < 8){
+      top = last.bottom + 8;
+      const vb = box.querySelector('.vbtns');
+      if (vb){ const r = vb.getBoundingClientRect(); if (top < r.bottom && top + th > r.top) top = 8; }
+    }
+    tip.style.left = left + 'px'; tip.style.top = top + 'px';
+  }
+  function show(el){
+    const m = it.marks[parseInt(el.dataset.mi, 10)];
+    tip.innerHTML = '<b>'+esc(m.q)+'</b><span>'+esc(m.hint)+'</span>';
+    tip.hidden = false; tip.style.left = '0px'; tip.style.top = '0px'; place(el);
+  }
+  box.querySelectorAll('mark.hl').forEach(function(el){
+    let ptype = 'mouse';
+    el.addEventListener('pointerdown', function(e){ ptype = e.pointerType || 'mouse'; });
+    el.addEventListener('pointerenter', function(e){ if (e.pointerType === 'mouse') show(el); });
+    el.addEventListener('pointerleave', function(e){ if (e.pointerType === 'mouse') tip.hidden = true; });
+    el.addEventListener('click', function(){ if (ptype !== 'mouse'){ if (tip.hidden || tip._for !== el){ show(el); tip._for = el; } else { tip.hidden = true; tip._for = null; } } });
+    el.addEventListener('focus', function(){ show(el); });
+    el.addEventListener('blur', function(){ tip.hidden = true; });
+  });
+}
+
 function prepShow(){
   const box = byId('m-scaffold'), t = GROUP === 'treatment', n = PREP.items.length;
   window.scrollTo({top:0});
+  const tip = byId('hlTip'); if (tip) tip.hidden = true;
   if (PREP.stage === 0){
     PREP.stageAt = performance.now();
-    const card = PREP_CARDS[GROUP === 'treatment' ? 'treatment' : 'control'];
-    box.innerHTML = '<div class="panel"><h2>'+card.introTitle+'</h2>' + card.introHtml
-      + '<button class="btn primary" id="prepGo">'+card.introBtn+'</button></div>';
-    byId('prepGo').onclick = function(){ R.prep.intro_ms = Math.round(performance.now() - PREP.stageAt); save(); PREP.stage = 1; prepShow(); };
+    renderVideoPage(box);
     return;
   }
   if (PREP.stage > n){
@@ -1213,32 +1285,28 @@ function prepShow(){
   PREP.picked = null; PREP.cardAt = performance.now();
   box.innerHTML = '<div class="prepcard queue">'
     + '<div class="qhead"><span>管理團隊案例 '+PREP.stage+' / '+n+'</span></div>'
-    + '<div class="ph">'+avHtml(p)+'<div class="pm"><div class="pn">'+esc(p.poster.name)+'</div><div class="ps">'+posterSub(p)+'</div></div></div>'
+    + '<div class="ph">'+avHtml(p)+'<div class="pm"><div class="pn">'+markupText(p.poster.name, it.marks, 'poster')+'</div><div class="ps">'+posterSub(p)+'</div></div></div>'
     + (DEV ? rtagsHtml(p, true) + pendingTag(p) : '')
-    + '<div class="pb">'+(p.title ? '<b>'+esc(p.title)+'</b>' : '')+esc(p.body)+'</div>'
+    + '<div class="pb">'+(p.title ? '<b>'+markupText(p.title, it.marks, 'title')+'</b>' : '')+markupText(p.body, it.marks, 'body')+'</div>'
     + '<div class="decide"><div class="vbtns">'
     +   '<button class="vbtn pass" data-v="pass" aria-pressed="false">放行</button>'
     +   '<button class="vbtn warn" data-v="warn" aria-pressed="false">加註提醒後放行</button>'
     +   '<button class="vbtn back" data-v="back" aria-pressed="false">退回</button>'
     + '</div><div id="prepFb"></div></div></div>';
   box.querySelectorAll('.vbtn').forEach(function(b){ b.onclick = function(){ prepPick(b.dataset.v); }; });
+  if (it.marks.length) hlBind(box, it);
 }
 function prepPick(v){
   if (PREP.picked) return;
   PREP.picked = v;
-  const it = PREP.items[PREP.stage-1], t = GROUP === 'treatment', n = PREP.items.length;
+  const it = PREP.items[PREP.stage-1], n = PREP.items.length;
   const rt = Math.round(performance.now() - PREP.cardAt);
   PREP.fbAt = performance.now();
   const tier = it.tiers[v];
   byId('m-scaffold').querySelectorAll('.vbtn').forEach(function(b){ b.disabled = true; b.setAttribute('aria-pressed', String(b.dataset.v === v)); });
   byId('prepFb').innerHTML = '<div class="prepfb">'
     + '<span class="ftier '+tier+'">'+TIER_TXT[tier]+'</span>'
-    + '<div class="frec">建議處置：'+it.rec+esc(it.recNote)+'</div>'
-    + (it.lead ? '<p>'+esc(it.lead)+'</p>' : '')
-    + '<ul>'+it.lines.map(function(l){ return '<li><b>'+esc(l.q)+'</b>'+esc(l.t)+'</li>'; }).join('')+'</ul>'
-    + (it.closing ? '<p>'+esc(it.closing)+'</p>' : '')
-    + '<p><b>如果處理錯：</b>'+esc(it.wrong)+'</p>'
-    + (it.src ? '<p class="fsrc">'+esc(it.src)+'</p>' : '')
+    + '<p><b>'+esc(it.fb.head)+'</b> '+esc(it.fb.text)+'</p>'
     + '<div class="fnext"><button class="btn primary" id="prepNext">'+(PREP.stage === n ? '繼續' : '下一則')+'</button></div></div>';
   byId('prepNext').onclick = function(){
     R.prep.items.push({key:it.key, shown_at:now(), verdict:v, tier:tier, rt_ms:rt, read_ms:Math.round(performance.now() - PREP.fbAt)});
@@ -1270,14 +1338,14 @@ function rvRender(){
   RV.cur = { id:p.id, position:RV.i+1, shown_at:now(), t0:performance.now(), first_click_ms:null,
              verdict_changes:[], open_first_key_ms:null, open_done_ms:null, basis_toggles:0,
              basis_order: shuffled(BASIS.map(function(b){ return b.id; })),
-             aid_kind: GROUP === 'treatment' ? 'ssr_tips' : 'rules', aid_events:[] };
+             aid_kind: GROUP === 'treatment' ? 'ssr_tips' : null, aid_events:[], notes:[] };
   byId('rvStage').innerHTML =
     '<div class="queue">'
     + devLabel(p)
     + '<div class="qhead"><span>二次審核</span><span class="right prevround">'+(DEV ? prevRoundText(p.id) : '')+'</span></div>'
     + '<div class="ph">'+avHtml(p)+'<div class="pm"><div class="pn">'+esc(p.poster.name)+'</div><div class="ps">'+posterSub(p)+'</div></div></div>'
     + rtagsHtml(p) + pendingTag(p)
-    + '<div class="pb"><b>'+esc(p.title)+'</b>'+esc(p.body)+'</div>'
+    + '<div class="pb"><b class="pf" data-f="title">'+noteHtml(p.title, 'title')+'</b><span class="pf" data-f="body">'+noteHtml(p.body, 'body')+'</span></div>'
     + aidBoxHtml()
     + '<div class="decide">'
     +   '<div class="vbtns">'
@@ -1294,6 +1362,104 @@ function rvRender(){
   });
   byId('rvSubmit').onclick = rvSubmit;
 }
+/* ---------- 筆記標示（兩組都有，選填） ----------
+   在該則貼文的標題或本文選取文字 → 出現「標記」→ 該段加淺藍底線（可多段）；點已標記的文字 → 「取消標記」。
+   不出現任何問句、面向或建議。標記只在該則審核期間可改，送出後鎖定。
+   紀錄：notes[{field:'title'|'body', start, end, text, created_ms, removed}]；start／end 為該欄位原文的字元位置。 */
+const NOTE_BTN_TXT = '標記', NOTE_UNDO_TXT = '取消標記';
+const NOTE = { pending:null, undoIdx:null, timer:null };
+function noteHtml(text, field){
+  const list = ((RV.cur && RV.cur.notes) ? RV.cur.notes : []).map(function(n, i){ return {n:n, i:i}; })
+    .filter(function(x){ return x.n.field === field && !x.n.removed; })
+    .sort(function(a, b){ return a.n.start - b.n.start; });
+  let out = '', pos = 0;
+  list.forEach(function(x){
+    if (x.n.start < pos) return;
+    out += esc(text.slice(pos, x.n.start)) + '<mark class="note" data-n="'+x.i+'">' + esc(text.slice(x.n.start, x.n.end)) + '</mark>';
+    pos = x.n.end;
+  });
+  return out + esc(text.slice(pos));
+}
+function noteRefresh(){
+  if (!RV.cur) return;
+  const p = BY[RV.cur.id];
+  const t = document.querySelector('#rvStage .pf[data-f="title"]'), b = document.querySelector('#rvStage .pf[data-f="body"]');
+  if (t) t.innerHTML = noteHtml(p.title, 'title');
+  if (b) b.innerHTML = noteHtml(p.body, 'body');
+}
+function noteEls(){
+  let btn = byId('noteBtn'), undo = byId('noteUndo');
+  if (!btn){
+    btn = document.createElement('button'); btn.type = 'button'; btn.id = 'noteBtn'; btn.className = 'notepop'; btn.hidden = true; btn.textContent = NOTE_BTN_TXT;
+    btn.addEventListener('mousedown', function(e){ e.preventDefault(); });      /* 保持選取 */
+    btn.addEventListener('click', noteAdd);
+    document.body.appendChild(btn);
+  }
+  if (!undo){
+    undo = document.createElement('button'); undo.type = 'button'; undo.id = 'noteUndo'; undo.className = 'notepop'; undo.hidden = true; undo.textContent = NOTE_UNDO_TXT;
+    undo.addEventListener('click', function(){
+      if (RV.cur && NOTE.undoIdx !== null && RV.cur.notes[NOTE.undoIdx]) RV.cur.notes[NOTE.undoIdx].removed = true;
+      NOTE.undoIdx = null; undo.hidden = true; noteRefresh();
+    });
+    document.body.appendChild(undo);
+  }
+  return {btn:btn, undo:undo};
+}
+/* 目前選取範圍 → {field, start, end, text, rect}；不在同一個標題／本文欄位內、或和既有標記重疊就回傳 null */
+function noteSel(){
+  if (cur !== 'review' || !RV.cur) return null;
+  const sel = window.getSelection();
+  if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return null;
+  const r = sel.getRangeAt(0);
+  function fieldOf(node){ const el = node.nodeType === 3 ? node.parentNode : node; return (el && el.closest) ? el.closest('#rvStage .pf') : null; }
+  const f1 = fieldOf(r.startContainer), f2 = fieldOf(r.endContainer);
+  if (!f1 || f1 !== f2) return null;
+  const field = f1.dataset.f, p = BY[RV.cur.id], src = field === 'title' ? p.title : p.body;
+  function off(node, o){ const rr = document.createRange(); rr.selectNodeContents(f1); rr.setEnd(node, o); return rr.toString().length; }
+  let s = off(r.startContainer, r.startOffset), e = off(r.endContainer, r.endOffset);
+  while (s < e && /\s/.test(src.charAt(s))) s++;
+  while (e > s && /\s/.test(src.charAt(e - 1))) e--;
+  if (e <= s) return null;
+  if (RV.cur.notes.some(function(n){ return !n.removed && n.field === field && s < n.end && e > n.start; })) return null;
+  const rects = r.getClientRects();
+  return {field:field, start:s, end:e, text:src.slice(s, e), rect:(rects.length ? rects[rects.length - 1] : r.getBoundingClientRect())};
+}
+function noteSync(){
+  const els = noteEls(), s = noteSel();
+  if (!s){ els.btn.hidden = true; NOTE.pending = null; return; }
+  NOTE.pending = s;
+  els.undo.hidden = true;
+  els.btn.hidden = false;
+  const w = els.btn.offsetWidth;
+  els.btn.style.left = Math.min(Math.max(8, s.rect.right - w / 2), Math.max(8, window.innerWidth - w - 8)) + 'px';
+  els.btn.style.top = (s.rect.bottom + 8) + 'px';
+}
+function noteAdd(){
+  const s = NOTE.pending;
+  if (!s || !RV.cur) return;
+  RV.cur.notes.push({field:s.field, start:s.start, end:s.end, text:s.text, created_ms:Math.round(performance.now() - RV.cur.t0), removed:false});
+  NOTE.pending = null; noteEls().btn.hidden = true;
+  const sel = window.getSelection(); if (sel) sel.removeAllRanges();
+  noteRefresh();
+}
+(function noteInit(){
+  document.addEventListener('selectionchange', function(){ clearTimeout(NOTE.timer); NOTE.timer = setTimeout(noteSync, 150); });
+  document.addEventListener('click', function(e){
+    const t = e.target, els = noteEls();
+    const mk = t.closest ? t.closest('#rvStage mark.note') : null;
+    if (mk && RV.cur){
+      NOTE.undoIdx = parseInt(mk.dataset.n, 10);
+      const rc = mk.getClientRects(), r = rc[rc.length - 1] || mk.getBoundingClientRect();
+      els.btn.hidden = true; els.undo.hidden = false;
+      const w = els.undo.offsetWidth;
+      els.undo.style.left = Math.min(Math.max(8, r.left), Math.max(8, window.innerWidth - w - 8)) + 'px';
+      els.undo.style.top = (r.bottom + 6) + 'px';
+      return;
+    }
+    if (t !== els.undo) els.undo.hidden = true;
+  });
+  window.addEventListener('scroll', function(){ const u = byId('noteUndo'); if (u) u.hidden = true; }, {passive:true});
+})();
 const OPEN_PROMPT = {
   pass:"用一句話寫下你放行的原因（寫入管理日誌，只有管理團隊看得到）",
   warn:"用一句話寫下要提醒成員的內容（成員會看到）",
@@ -1310,6 +1476,7 @@ function rvPick(v){
   byId('rvStage').querySelectorAll('.vbtn').forEach(function(b){ b.setAttribute('aria-pressed', String(b.dataset.v===v)); });
   const sub = byId('rvSub');
   sub.innerHTML = '<div class="subform">'
+    + '<p class="notehint">可以在貼文中選取文字，標出你的理由指的是哪一段（不一定要標）。</p>'
     + '<p class="lab">'+OPEN_PROMPT[v]+'</p>'
     + '<textarea id="rvText" rows="3"></textarea>'
     + '<div class="hint" id="rvLen"></div>'
@@ -1361,6 +1528,7 @@ function rvSubmit(){
     verdict:RV.verdict, open_reason: rvOpenText(), open_reason_len: countChars(rvOpenText()),
     basis: RV.basis.slice(), basis_n: RV.basis.length, basis_codes: RV.basis.map(function(k){ return BASIS_BY[k].code; }),
     decision_ms: Math.round(performance.now() - RV.cur.t0),
+    notes_count: RV.cur.notes.filter(function(n){ return !n.removed; }).length,
     aid_open_count: RV.cur.aid_events.filter(function(e){ return e.action === 'open'; }).length,
     aid_opened_keys: RV.cur.aid_events.reduce(function(a,e){ if (e.action === 'open' && a.indexOf(e.key) < 0) a.push(e.key); return a; }, [])
   });
@@ -1405,6 +1573,7 @@ function trialRows(){
       rv_basis:(r.basis || []).join('|'), rv_basis_n:(r.basis || []).length, rv_basis_codes:(r.basis_codes || []).join('|'), rv_basis_order:(r.basis_order || []).join('|'), rv_basis_toggles:r.basis_toggles,
       rv_first_click_ms:r.first_click_ms, rv_decision_ms:r.decision_ms,
       rv_verdict_changes:r.verdict_changes ? r.verdict_changes.length : null,
+      rv_notes_count:r.notes_count, rv_notes:r.notes ? JSON.stringify(r.notes) : '',
       changed:r.changed, shift:r.shift,
       fast_limit_s:LIMITS[p.id]
     };
@@ -1566,7 +1735,7 @@ if (DEV){
   byId('devListB').onclick = function(){ devSwitchList('B'); };
   updateDevInfo();
   (function(){
-    const w = CONFIG_PROBLEMS.map(function(x){ return '⚠ 設定錯誤：'+x; }).concat(PENDING_POSTS.length ? ['⚠ 還有待補的貼文，不能正式施測：'+PENDING_POSTS.map(function(p){ return p.post_code+'（claim '+p.claim_id+' '+(p.source==='human'?'人類':'AI')+'）'; }).join('、')] : []);
+    const w = CONFIG_PROBLEMS.map(function(x){ return '⚠ 設定錯誤：'+x; }).concat(PREP_ERRORS.map(function(x){ return '⚠ 練習標示錯誤：'+x; })).concat(PENDING_POSTS.length ? ['⚠ 還有待補的貼文，不能正式施測：'+PENDING_POSTS.map(function(p){ return p.post_code+'（claim '+p.claim_id+' '+(p.source==='human'?'人類':'AI')+'）'; }).join('、')] : []);
     if (w.length){ const el = byId('devWarn'); el.textContent = w.join('\n'); el.hidden = false; }
   })();
   byId('devGroup').value = GROUP;
