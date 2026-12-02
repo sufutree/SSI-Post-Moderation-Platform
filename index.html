@@ -193,21 +193,6 @@ mark.hl:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
 .cmpop{display:flex;gap:.2rem;padding:.2rem .4rem}
 .cmpop button{border:0;background:none;color:var(--brand);font-size:.78rem;padding:.15rem .5rem;cursor:pointer}
 .notepop:disabled{opacity:.45;cursor:default}
-/* 操作說明卡 */
-.guide .gdemo{margin:.6rem 0}
-.guide .gpost{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:.8rem 1rem;color:var(--ink-2)}
-.guide .gsteps{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:.6rem;margin:.6rem 0 1rem}
-.guide .gstep{display:grid;gap:.3rem;justify-items:center}
-.guide .gmock{width:100%;min-height:3.4rem;border:1px dashed var(--line);border-radius:8px;padding:.4rem;display:flex;flex-direction:column;gap:.3rem;align-items:flex-start;justify-content:center;background:var(--surface)}
-.guide .gcap{font-size:.8rem;color:var(--ink-2);font-weight:500}
-.guide .gtext{font-size:.82rem;color:var(--ink-2)}
-.guide .gpill{font-size:.72rem;border:1px solid var(--brand);color:var(--brand);border-radius:99px;padding:.1rem .6rem}
-.guide .gline{display:block;height:.5rem;width:90%;border-radius:4px;background:var(--line)}
-.guide .gline.short{width:55%}
-.guide .gchip{display:inline-block;height:1rem;width:3.4rem;border-radius:99px;background:var(--line)}
-.guide .gchip.on{background:var(--brand-soft);outline:1px solid var(--brand)}
-.guide .gpulse{animation:gpulse 1.6s ease-in-out infinite}
-@keyframes gpulse{0%,100%{border-bottom-color:transparent}50%{border-bottom-color:rgba(47,110,158,.8)}}
 mark.note{background:transparent;color:inherit;border-bottom:2px solid rgba(47,110,158,.55);cursor:pointer}
 .notepop{position:fixed;z-index:60;border:1px solid var(--brand);background:var(--surface);color:var(--brand);border-radius:99px;font-size:.78rem;padding:.25rem .8rem;box-shadow:var(--shadow);cursor:pointer}
 .notepop[hidden]{display:none}
@@ -681,7 +666,7 @@ applyList(DEV_LIST_URL || 'A');   /* 暫時值；按開始後由管理員編號�
 const SCAFFOLD_VERSION = 'scaffold_v3_1202';  /* 鷹架與對照組練習／輔助欄內容版本 */
 const R = {
   study:STUDY, session:Date.now().toString(36)+Math.random().toString(36).slice(2,8),
-  sid:null, scaffold_version:SCAFFOLD_VERSION, half_version:null, guide_seen:false, half_card_seen:false, group:GROUP, list:LIST, started:null, finished:null, assign_persisted:null, assign_source:null, assigned_at:null, reloads:[],
+  sid:null, scaffold_version:SCAFFOLD_VERSION, half_version:null, half_card_seen:false, group:GROUP, list:LIST, started:null, finished:null, assign_persisted:null, assign_source:null, assigned_at:null, reloads:[],
   device:{w:window.innerWidth, h:window.innerHeight, ua:navigator.userAgent},
   stage_times:{}, fast_time_limit_ms:T_SEC*1000, fast_time_limits:LIMITS,
   fast_order:null, fast:[], review_order:null, review:[]
@@ -1253,18 +1238,6 @@ function renderVideoPage(box){
 }
 
 /* ---------- 練習貼文的標示（鷹架組） ---------- */
-function markupText(text, marks, field){
-  const hits = [];
-  marks.forEach(function(m, mi){ if (m.where !== field) return; const i = text.indexOf(m.span); if (i >= 0) hits.push({i:i, j:i + m.span.length, mi:mi}); });
-  hits.sort(function(a,b){ return a.i - b.i; });
-  let out = '', pos = 0;
-  hits.forEach(function(h){
-    if (h.i < pos) return;   /* 重疊的略過 */
-    out += esc(text.slice(pos, h.i)) + '<mark class="hl" tabindex="0" data-mi="'+h.mi+'">' + esc(text.slice(h.i, h.j)) + '</mark>';
-    pos = h.j;
-  });
-  return out + esc(text.slice(pos));
-}
 function hlTipEl(){
   let tip = byId('hlTip');
   if (!tip){
@@ -1325,33 +1298,52 @@ function prepShow(){
   }
   const it = PREP.items[PREP.stage-1], p = it.post;
   PREP.picked = null; PREP.cardAt = performance.now();
+  /* 練習直接用第二輪的段落留言工具：RV.cur／RV.post 指向練習貼文，RV.prepIt 帶標示（對照組無標示） */
+  RV.cur = { id:p.id, t0:performance.now(), basis_order: shuffled(BASIS.map(function(b){ return b.id; })), comments:[], locked:false };
+  RV.post = p; RV.verdict = null; RV.box = null; RV.prepIt = it.marks.length ? it : null;
+  cmHide();
   box.innerHTML = '<div class="prepcard queue">'
     + '<div class="qhead"><span>管理團隊案例 '+PREP.stage+' / '+n+'</span></div>'
-    + '<div class="ph">'+avHtml(p)+'<div class="pm"><div class="pn">'+markupText(p.poster.name, it.marks, 'poster')+'</div><div class="ps">'+posterSub(p)+'</div></div></div>'
+    + '<div class="ph">'+avHtml(p)+'<div class="pm"><div class="pn"><span class="pf" data-f="poster">'+cmHtml(p.poster.name, 'poster')+'</span></div><div class="ps">'+posterSub(p)+'</div></div></div>'
     + (DEV ? rtagsHtml(p, true) + pendingTag(p) : '')
-    + '<div class="pb">'+(p.title ? '<b>'+markupText(p.title, it.marks, 'title')+'</b>' : '')+markupText(p.body, it.marks, 'body')+'</div>'
+    + '<div class="pb">'+(p.title ? '<b class="pf" data-f="title">'+cmHtml(p.title, 'title')+'</b>' : '')+'<span class="pf" data-f="body">'+cmHtml(p.body, 'body')+'</span></div>'
     + '<div class="decide"><div class="vbtns">'
     +   '<button class="vbtn pass" data-v="pass" aria-pressed="false">放行</button>'
     +   '<button class="vbtn warn" data-v="warn" aria-pressed="false">加註提醒後放行</button>'
     +   '<button class="vbtn back" data-v="back" aria-pressed="false">退回</button>'
-    + '</div><div id="prepFb"></div></div></div>';
+    + '</div><div id="rvSub"></div>'
+    + '<div class="qfoot" id="prepFoot" hidden><span class="hint" id="rvHint"></span><button class="btn primary" id="rvSubmit" disabled>送出</button></div>'
+    + '<div id="prepFb"></div></div></div>';
   box.querySelectorAll('.vbtn').forEach(function(b){ b.onclick = function(){ prepPick(b.dataset.v); }; });
-  if (it.marks.length) hlBind(box, it);
+  if (RV.prepIt) hlBind(box, it);
 }
 function prepPick(v){
   if (PREP.picked) return;
-  PREP.picked = v;
-  const it = PREP.items[PREP.stage-1], n = PREP.items.length;
-  const rt = Math.round(performance.now() - PREP.cardAt);
-  PREP.fbAt = performance.now();
-  const tier = it.tiers[v];
+  PREP.picked = v; RV.verdict = v;
+  const it = PREP.items[PREP.stage-1];
+  PREP.rt = Math.round(performance.now() - PREP.cardAt); PREP.pickAt = performance.now();
   byId('m-scaffold').querySelectorAll('.vbtn').forEach(function(b){ b.disabled = true; b.setAttribute('aria-pressed', String(b.dataset.v === v)); });
+  byId('rvSub').innerHTML = cmFormHtml(PREP.stage === 1); cmBind();
+  byId('prepFoot').hidden = false;
+  byId('rvSubmit').onclick = prepSubmit;
+  rvCheck();
+}
+function prepSubmit(){
+  const it = PREP.items[PREP.stage-1], n = PREP.items.length, v = PREP.picked;
+  if (!v || cmActive().length < 1) return;
+  const writeMs = Math.round(performance.now() - PREP.pickAt), tier = it.tiers[v];
+  RV.cur.locked = true; cmHide();
+  byId('rvSub').querySelectorAll('button').forEach(function(b){ b.disabled = true; });
+  byId('prepFoot').hidden = true;
+  PREP.fbAt = performance.now();
   byId('prepFb').innerHTML = '<div class="prepfb">'
     + '<span class="ftier '+tier+'">'+TIER_TXT[tier]+'</span>'
     + '<p><b>'+esc(it.fb.head)+'</b> '+esc(it.fb.text)+'</p>'
     + '<div class="fnext"><button class="btn primary" id="prepNext">'+(PREP.stage === n ? '繼續' : '下一則')+'</button></div></div>';
   byId('prepNext').onclick = function(){
-    R.prep.items.push({key:it.key, shown_at:now(), verdict:v, tier:tier, rt_ms:rt, read_ms:Math.round(performance.now() - PREP.fbAt)});
+    R.prep.items.push({key:it.key, shown_at:now(), verdict:v, tier:tier, rt_ms:PREP.rt, write_ms:writeMs,
+      comments:RV.cur.comments.map(function(c){ return Object.assign({}, c); }), comments_count:cmActive().length,
+      read_ms:Math.round(performance.now() - PREP.fbAt)});
     save();
     PREP.stage++; prepShow();
   };
@@ -1397,7 +1389,7 @@ function checkHalfActual(order){
     }
   });
 }
-const RV = { order:null, i:0, cur:null, verdict:null, box:null };
+const RV = { order:null, i:0, cur:null, post:null, prepIt:null, verdict:null, box:null };
 function rvStart(){
   if (RV.order) return;
   if (R.review_order) RV.order = R.review_order.slice();
@@ -1409,7 +1401,6 @@ function rvStart(){
   R.review_order = RV.order.slice();
   checkHalfActual(RV.order);
   RV.i = R.review.length;
-  if (RV.i === 0 && !R.guide_seen){ renderGuide(); return; }
   if (RV.i === HALF_N && !R.half_card_seen){ renderHalfCard(); return; }
   rvRender();
 }
@@ -1417,21 +1408,6 @@ function prevRoundText(id){
   const f = fastOf(id);
   if (!f || f.verdict === 'timeout') return '第一輪：時間到未決定';
   return '第一輪：' + VNAME[f.verdict];
-}
-/* 操作說明卡（兩組相同）：二次審核前流程之後、第 1 則之前。示範貼文內容待補（目前為佔位「示範貼文」），不計分、不進 POSTS */
-function renderGuide(){
-  byId('rvCount').textContent = '操作說明'; byId('rvBar').style.width = '0%';
-  byId('rvStage').innerHTML = '<div class="panel guide">'
-    + '<h2>操作說明</h2>'
-    + '<div class="gdemo"><div class="gpost">示範貼文</div></div>'
-    + '<div class="gsteps">'
-    +   '<div class="gstep"><div class="gmock"><span class="gtext">示範<mark class="note gpulse">貼文</mark></span><span class="gpill">寫理由</span></div><div class="gcap">① 選一段</div></div>'
-    +   '<div class="gstep"><div class="gmock"><span class="gline"></span><span class="gline short"></span></div><div class="gcap">② 寫一句</div></div>'
-    +   '<div class="gstep"><div class="gmock"><span class="gchip"></span><span class="gchip"></span><span class="gchip on"></span></div><div class="gcap">③ 選類別</div></div>'
-    +   '<div class="gstep"><div class="gmock"><span class="gpill wide">貼文沒寫到的事</span></div><div class="gcap">貼文沒寫到的事</div></div>'
-    + '</div>'
-    + '<button class="btn primary" id="guideGo">開始審核</button></div>';
-  byId('guideGo').onclick = function(){ R.guide_seen = true; save(); rvRender(); };
 }
 function renderHalfCard(){
   byId('rvCount').textContent = '二次審核 '+HALF_N+' / '+RV.order.length; byId('rvBar').style.width = '50%';
@@ -1444,7 +1420,7 @@ function rvRender(){
   const firstHalf = RV.i < HALF_N, prompted = GROUP === 'treatment' && firstHalf;
   byId('rvCount').textContent = '二次審核 '+(RV.i+1)+' / '+RV.order.length;
   byId('rvBar').style.width = (RV.i/RV.order.length*100)+'%';
-  RV.verdict = null; RV.box = null;
+  RV.verdict = null; RV.box = null; RV.post = p; RV.prepIt = null;
   RV.cur = { id:p.id, position:RV.i+1, half:(firstHalf ? 1 : 2), prompted:prompted, shown_at:now(), t0:performance.now(), first_click_ms:null,
              verdict_changes:[], basis_order: shuffled(BASIS.map(function(b){ return b.id; })),
              aid_kind: prompted ? 'ssr_tips' : null, aid_events:[], comments:[] };
@@ -1479,22 +1455,36 @@ const CM = { pending:null, popIdx:null, timer:null };
 function cmActive(){ return RV.cur ? RV.cur.comments.filter(function(c){ return !c.removed; }) : []; }
 /* 把某欄位原文依「有效留言的錨點」切段，加上淺藍底線 */
 function cmHtml(text, field){
-  const list = ((RV.cur && RV.cur.comments) ? RV.cur.comments : []).map(function(c, i){ return {c:c, i:i}; })
+  text = text || '';
+  const notes = ((RV.cur && RV.cur.comments) ? RV.cur.comments : []).map(function(c, i){ return {c:c, i:i}; })
     .filter(function(x){ return x.c.anchor === field && !x.c.removed && x.c.start !== null; })
-    .sort(function(a, b){ return a.c.start - b.c.start; });
-  let out = '', pos = 0;
-  list.forEach(function(x){
-    if (x.c.start < pos) return;
-    out += esc(text.slice(pos, x.c.start)) + '<mark class="note" data-n="'+x.i+'">' + esc(text.slice(x.c.start, x.c.end)) + '</mark>';
-    pos = x.c.end;
-  });
-  return out + esc(text.slice(pos));
+    .sort(function(a, b){ return a.c.start - b.c.start; })
+    .filter(function(x, k, arr){ return k === 0 || x.c.start >= arr[k-1].c.end; });
+  const hls = [];                                   /* 練習貼文的黃色標示（鷹架組）；完全比對 */
+  if (RV.prepIt) RV.prepIt.marks.forEach(function(m, mi){ if (m.where !== field) return; const i = text.indexOf(m.span); if (i >= 0) hls.push({s:i, e:i + m.span.length, mi:mi}); });
+  hls.sort(function(a, b){ return a.s - b.s; });
+  const hl = hls.filter(function(x, k, arr){ return k === 0 || x.s >= arr[k-1].e; });
+  const bs = {0:1}; bs[text.length] = 1;
+  notes.forEach(function(x){ bs[x.c.start] = 1; bs[x.c.end] = 1; }); hl.forEach(function(x){ bs[x.s] = 1; bs[x.e] = 1; });
+  const pts = Object.keys(bs).map(Number).sort(function(a, b){ return a - b; });
+  let out = '';
+  for (let k = 0; k < pts.length - 1; k++){
+    const a = pts[k], b = pts[k+1];
+    let seg = esc(text.slice(a, b));
+    const n = notes.filter(function(x){ return x.c.start <= a && b <= x.c.end; })[0];
+    const h = hl.filter(function(x){ return x.s <= a && b <= x.e; })[0];
+    if (n) seg = '<mark class="note" data-n="'+n.i+'">' + seg + '</mark>';
+    if (h) seg = '<mark class="hl" tabindex="0" data-mi="'+h.mi+'">' + seg + '</mark>';
+    out += seg;
+  }
+  return out;
 }
 function cmRefreshText(){
-  if (!RV.cur) return;
-  const p = BY[RV.cur.id];
+  if (!RV.cur || !RV.post) return;
+  const p = RV.post;
   const src = {poster:p.poster.name, title:p.title, body:p.body};
-  document.querySelectorAll('#rvStage .pf').forEach(function(el){ el.innerHTML = cmHtml(src[el.dataset.f], el.dataset.f); });
+  document.querySelectorAll('#rvStage .pf, #m-scaffold .pf').forEach(function(el){ el.innerHTML = cmHtml(src[el.dataset.f], el.dataset.f); });
+  if (RV.prepIt) hlBind(byId('m-scaffold'), RV.prepIt);
 }
 function cmAnchorLabel(c){
   if (c.anchor === 'missing') return '貼文沒寫到的事';
@@ -1516,9 +1506,9 @@ const CAT_ICON = {
 };
 function catIcon(id){ return '<svg class="cicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(CAT_ICON[id] || '')+'</svg>'; }
 function catLabels(c){ return (c.categories || []).map(function(k){ return BASIS_BY[k] ? BASIS_BY[k].label : ''; }).filter(Boolean).join('、'); }
-function cmFormHtml(){
+function cmFormHtml(showHint){
   return '<div class="subform cmform">'
-    + '<p class="lab">在貼文中選一段，寫下你的理由；如果是貼文沒寫到的事，按下方按鈕。</p>'
+    + (showHint === false ? '' : '<p class="lab">在貼文中選一段，寫下你的理由；如果是貼文沒寫到的事，按下方按鈕。</p>')
     + '<div class="cmbar"><button type="button" class="btn" id="cmMissing">'+CM_MISSING_TXT+'</button><span class="hint" id="cmCount"></span></div>'
     + '<div id="cmList" class="cmlist"></div>'
     + '<div class="cmbox" id="cmBox" hidden>'
@@ -1605,14 +1595,14 @@ function cmDelete(i){
 }
 /* 選取範圍 → {anchor, start, end, text_anchor, rect}；不在同一個標題／本文／發文者欄位內、或和既有留言重疊就回傳 null */
 function cmSel(){
-  if (cur !== 'review' || !RV.cur || !RV.verdict) return null;
+  if (!RV.cur || !RV.verdict || RV.cur.locked || !(cur === 'review' || cur === 'mid')) return null;
   const sel = window.getSelection();
   if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return null;
   const r = sel.getRangeAt(0);
-  function fieldOf(node){ const el = node.nodeType === 3 ? node.parentNode : node; return (el && el.closest) ? el.closest('#rvStage .pf') : null; }
+  function fieldOf(node){ const el = node.nodeType === 3 ? node.parentNode : node; return (el && el.closest) ? el.closest('#rvStage .pf, #m-scaffold .pf') : null; }
   const f1 = fieldOf(r.startContainer), f2 = fieldOf(r.endContainer);
   if (!f1 || f1 !== f2) return null;
-  const field = f1.dataset.f, p = BY[RV.cur.id], src = field === 'title' ? p.title : (field === 'poster' ? p.poster.name : p.body);
+  const field = f1.dataset.f, p = RV.post, src = field === 'title' ? p.title : (field === 'poster' ? p.poster.name : p.body);
   function off(node, o){ const rr = document.createRange(); rr.selectNodeContents(f1); rr.setEnd(node, o); return rr.toString().length; }
   let s = off(r.startContainer, r.startOffset), e = off(r.endContainer, r.endOffset);
   while (s < e && /\s/.test(src.charAt(s))) s++;
@@ -1659,8 +1649,8 @@ function cmPopEl(){
   document.addEventListener('selectionchange', function(){ clearTimeout(CM.timer); CM.timer = setTimeout(cmSync, 150); });
   document.addEventListener('click', function(e){
     const t = e.target, pop = cmPopEl();
-    const mk = t.closest ? t.closest('#rvStage mark.note') : null;
-    if (mk && RV.cur){
+    const mk = t.closest ? t.closest('#rvStage mark.note, #m-scaffold mark.note') : null;
+    if (mk && RV.cur && !RV.cur.locked){
       CM.popIdx = parseInt(mk.dataset.n, 10);
       const rc = mk.getClientRects(), r = rc[rc.length - 1] || mk.getBoundingClientRect();
       cmWriteHide(); pop.hidden = false;
