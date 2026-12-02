@@ -12,6 +12,7 @@
 | session | 文字 | 本次作答唯一碼（覆寫依據） | 載入頁面 |
 | sid | 文字 | 管理員編號（完整編號，轉大寫） | 開始頁輸入 |
 | group | 文字 | treatment（鷹架）／control | 管理員編號第 1 碼（S／C）；已不再隨機分派 |
+| half_version | 數字 | 第二輪前後半版本 1／2：版本 1 前 6 則為說法 {1,3,5,7,9,11}、後 6 則為 {2,4,6,8,10,12}，版本 2 對調 | 管理員編號第 3 碼（1／2；其他不能登入） |
 | list | 文字 | A／B（貼文清單） | 管理員編號第 2 碼（A／B）；已不再隨機分派 |
 | assign_source | 文字 | 分派來源：code＝由管理員編號決定；dev_url＝研究者模式用網址覆蓋（只會出現在 dev=1 的測試資料） | 按「開始值班」 |
 | scaffold_version | 文字 | 鷹架與對照組練習／輔助欄的內容版本，目前為 `scaffold_v3_1202`（1202 鷹架重設計：影片頁、標示練習、精簡回饋；舊版為 scaffold_v2_1124）；也寫在 raw_json | 載入頁面 |
@@ -37,13 +38,14 @@
 | assigned_at | 分派時間（ISO） | 按「開始值班」 |
 | assign_source | 同上 | 按「開始值班」 |
 | scaffold_version | 同上（`scaffold_v3_1202`） | 載入頁面 |
+| half_version | 同上 | 按「登入」 |
 | assign_persisted | 進度是否存進瀏覽器 | 按「開始值班」 |
 | reloads[] | 重新整理事件 `{at, step}`（step＝重新整理當時所在步驟） | 接續時 |
 | stage_times | 各步驟（brief, fast, mid, review, debrief, end）開始時間 | go() |
 | fast_time_limit_ms, fast_time_limits | 第一輪限時（毫秒、每則） | 第一輪 |
 | fast_order, review_order | 兩輪貼文呈現順序（post id） | 兩輪 |
 | fast[] | 第一輪每則：id, position, shown_at, limit_ms, verdict（pass/warn/back/timeout）, rt_ms, confidence, conf_ms, conf_adjust；重新整理時正在計時的那一則另有 reason:'reload'（verdict=timeout） | 第一輪 |
-| prep | 第二輪前練習：kind（inoc/rules）, order（鷹架組 inocA→inocC→inocB；對照組 ruleC→ruleB→ruleA）, items[{key, shown_at, verdict, tier, rt_ms（卡片出現→按下處置）, read_ms（回饋出現→按下一則）}], intro_ms（影片頁停留時間，按「開始練習」時記；不另記錄播放資料）, outro_ms | mid |
+| prep | 第二輪前練習：kind（inoc/rules）, order（鷹架組 inocA→inocC→inocB；對照組 ruleC→ruleB→ruleA）, items[{key, shown_at, verdict, tier, rt_ms（卡片出現→按下處置）, read_ms（回饋出現→按下一則）}], intro_ms（影片頁停留時間，按「開始練習」時記）, video_variant（實際播放的影片版本：portrait 直式／landscape 橫式；進入影片頁時依視窗比例決定，寬≥高用橫式；除此之外不另記錄播放資料）, outro_ms | mid |
 | review[] | 第二輪每則，欄位見下方 | 第二輪 |
 | community | `{released:[{id}]}` 第一輪放行紀錄（無數字） | 第一輪 |
 | basis_config | basis.js 勾選清單（id, label, code） | 常數 |
@@ -52,10 +54,11 @@
 
 ### review[] 每則欄位
 id, position, shown_at, first_click_ms（第一次點處置）, verdict_changes[{v,ms}]（處置切換）, verdict（最終處置）,
-open_reason（開放理由）, open_reason_len（字數，不含空白標點）, open_first_key_ms（第一次輸入）, open_done_ms（達 10 字）,
-basis（勾選 id 陣列；勾選數量不設上限，至少 1 項）, basis_n（勾選數量）, basis_codes（對應 code）, basis_order（該則顯示順序）, basis_toggles（勾選切換次數，換處置不歸零）,
-decision_ms（從顯示到送出）, aid_kind（ssr_tips＝鷹架組四句問句；對照組第二輪已不顯示版規欄，為 null）, aid_events[{key,action,ms}]（四句問句開合；對照組為空陣列）,
-notes[{field:title|body, start, end, text, created_ms（該則貼文出現起算）, removed}]（筆記標示，兩組都有，選填；start／end 為該欄位原文的字元位置；取消標記只把 removed 設 true）, notes_count（未刪除的標記數）, aid_open_count, aid_opened_keys, stage1_verdict, stage1_confidence, held（最終非放行）, changed（與第一輪不同；第一輪逾時為 null）,
+half（1＝前 6 則、2＝後 6 則）, prompted（該則是否顯示四句問句：鷹架組前 6 則為 true，其餘 false）,
+comments[{anchor:title|body|poster|image|missing, start, end, text_anchor（被標的文字；missing／image 時 start、end、text_anchor 為 null）, reason_text（理由，至少 4 字）, category（單選，沿用 v2「考慮面向」選項的 key，對照 basis_config）, created_ms（該則貼文出現起算）, edited, removed}]（段落留言式理由，兩組相同；每則 1–3 條；start／end 為該欄位原文的字元位置；刪除只把 removed 設 true）, comments_count（未刪除的條數）,
+basis_order（類別選項在該則的顯示順序）, decision_ms（從顯示到送出）, aid_kind（ssr_tips＝該則有四句問句；其餘為 null）, aid_events[{key,action,ms}]（四句問句開合；沒有問句的則為空陣列）, aid_open_count, aid_opened_keys,
+（1202 起已不再收集，欄位保留、填 null，向下相容）open_reason, open_reason_len, open_first_key_ms, open_done_ms, basis, basis_n, basis_codes, basis_toggles,
+stage1_verdict, stage1_confidence, held（最終非放行）, changed（與第一輪不同；第一輪逾時為 null）,
 shift（嚴格度變化：放行0／加註1／退回2，第二輪減第一輪）。時間欄位皆為從該則顯示起算的毫秒。
 
 ## trials 表（一人 12 列）
@@ -72,11 +75,11 @@ shift（嚴格度變化：放行0／加註1／退回2，第二輪減第一輪）
 | poster_kind | page／person |
 | fast_position, fast_verdict, fast_rt_ms, fast_confidence, fast_conf_ms, fast_conf_adjust, fast_limit_s | 第一輪（逾時時 verdict=timeout、其餘空白） |
 | rv_position, rv_verdict | 第二輪順位、最終處置 |
-| rv_open_reason, rv_open_len, rv_open_first_key_ms, rv_open_done_ms | 開放理由與時間 |
-| rv_basis, rv_basis_codes, rv_basis_order | 勾選 id／code／顯示順序（以 `\|` 分隔）；勾選數量不設上限，至少 1 項 |
-| rv_basis_n | 勾選數量 |
-| rv_basis_toggles | 勾選切換次數 |
-| rv_notes_count | 筆記標示數（未刪除） |
-| rv_notes | 筆記標示陣列（JSON 字串；含 removed 標記） |
+| rv_open_reason, rv_open_len, rv_open_first_key_ms, rv_open_done_ms | （1202 起為空）舊的開放理由與時間 |
+| rv_basis, rv_basis_codes, rv_basis_order | rv_basis、rv_basis_codes 1202 起為空；rv_basis_order＝類別選項顯示順序（以 `\|` 分隔） |
+| rv_basis_n, rv_basis_toggles | （1202 起為空） |
+| rv_half, rv_prompted | 前後半（1／2）、該則是否顯示四句問句 |
+| rv_comments_count | 該則留言條數（未刪除） |
+| rv_comments | 留言陣列（JSON 字串；含 removed、edited） |
 | rv_first_click_ms, rv_decision_ms, rv_verdict_changes | 第二輪首次點擊、決策時間、處置切換次數 |
 | changed, shift | 與第一輪的差異（見上） |

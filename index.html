@@ -157,8 +157,10 @@ body.dev-ssr .ssrtag{display:inline}
 .vbtn[disabled][aria-pressed="true"]{opacity:1}
 body.dev-ssr .prepcard .rtags{display:flex}
 /* 影片頁（二次審核前） */
-.vpage{display:grid;justify-items:center;gap:.8rem}
-.vwrap{position:relative;width:min(100%,45vh);aspect-ratio:9/16;background:#000;border-radius:12px;overflow:hidden}
+.vpage{display:flex;flex-direction:column;align-items:center;gap:.8rem}
+.vwrap{position:relative;background:#000;border-radius:12px;overflow:hidden}
+.vwrap.port{width:min(100%,45vh);aspect-ratio:9/16}
+.vwrap.land{width:min(90vw,142vh);aspect-ratio:16/9}
 .vwrap video{width:100%;height:100%;object-fit:contain;display:block}
 .vwrap .vplay{position:absolute;inset:0;margin:auto;width:4rem;height:4rem;border-radius:50%;border:0;background:rgba(255,255,255,.88);color:#18242A;font-size:1.6rem;cursor:pointer}
 .vwrap .vplay[hidden]{display:none}
@@ -174,7 +176,38 @@ mark.hl:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
 #hlTip[hidden]{display:none}
 #hlTip b{display:block;font-weight:700;margin-bottom:.15rem}
 /* 第二輪筆記標示 */
-.notehint{font-size:.78rem;color:var(--ink-2);margin:0}
+.cmform .lab{margin:0}
+.cmbar{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}
+.cmbar .hint{font-size:.78rem;color:var(--ink-3)}
+.cmlist{display:grid;gap:.4rem}
+.cmitem{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:.45rem .6rem;display:grid;gap:.15rem;font-size:.84rem}
+.cmitem .cmmeta{font-size:.74rem;color:var(--ink-3)}
+.cmitem .cmtxt{color:var(--ink)}
+.cmitem .cmcat{font-size:.74rem;color:var(--brand)}
+.cmitem .cmacts{display:flex;gap:.6rem;justify-content:flex-end}
+.cmitem .cmacts button{border:0;background:none;color:var(--ink-2);font-size:.76rem;cursor:pointer;text-decoration:underline}
+.cmbox{border:1px solid var(--brand);background:var(--surface);border-radius:10px;padding:.6rem .7rem;display:grid;gap:.5rem}
+.cmbox .cmanchor{font-size:.78rem;color:var(--ink-2)}
+.cmbox textarea{width:100%;font:inherit;border:1px solid var(--line);border-radius:8px;padding:.4rem .5rem;background:var(--surface-2);color:var(--ink);resize:vertical}
+.cmbox .cmact{display:flex;gap:.5rem;justify-content:flex-end}
+.cmpop{display:flex;gap:.2rem;padding:.2rem .4rem}
+.cmpop button{border:0;background:none;color:var(--brand);font-size:.78rem;padding:.15rem .5rem;cursor:pointer}
+.notepop:disabled{opacity:.45;cursor:default}
+/* 操作說明卡 */
+.guide .gdemo{margin:.6rem 0}
+.guide .gpost{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:.8rem 1rem;color:var(--ink-2)}
+.guide .gsteps{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:.6rem;margin:.6rem 0 1rem}
+.guide .gstep{display:grid;gap:.3rem;justify-items:center}
+.guide .gmock{width:100%;min-height:3.4rem;border:1px dashed var(--line);border-radius:8px;padding:.4rem;display:flex;flex-direction:column;gap:.3rem;align-items:flex-start;justify-content:center;background:var(--surface)}
+.guide .gcap{font-size:.8rem;color:var(--ink-2);font-weight:500}
+.guide .gtext{font-size:.82rem;color:var(--ink-2)}
+.guide .gpill{font-size:.72rem;border:1px solid var(--brand);color:var(--brand);border-radius:99px;padding:.1rem .6rem}
+.guide .gline{display:block;height:.5rem;width:90%;border-radius:4px;background:var(--line)}
+.guide .gline.short{width:55%}
+.guide .gchip{display:inline-block;height:1rem;width:3.4rem;border-radius:99px;background:var(--line)}
+.guide .gchip.on{background:var(--brand-soft);outline:1px solid var(--brand)}
+.guide .gpulse{animation:gpulse 1.6s ease-in-out infinite}
+@keyframes gpulse{0%,100%{border-bottom-color:transparent}50%{border-bottom-color:rgba(47,110,158,.8)}}
 mark.note{background:transparent;color:inherit;border-bottom:2px solid rgba(47,110,158,.55);cursor:pointer}
 .notepop{position:fixed;z-index:60;border:1px solid var(--brand);background:var(--surface);color:var(--brand);border-radius:99px;font-size:.78rem;padding:.25rem .8rem;box-shadow:var(--shadow);cursor:pointer}
 .notepop[hidden]{display:none}
@@ -645,7 +678,7 @@ applyList(DEV_LIST_URL || 'A');   /* 暫時值；按開始後由管理員編號�
 const SCAFFOLD_VERSION = 'scaffold_v3_1202';  /* 鷹架與對照組練習／輔助欄內容版本 */
 const R = {
   study:STUDY, session:Date.now().toString(36)+Math.random().toString(36).slice(2,8),
-  sid:null, scaffold_version:SCAFFOLD_VERSION, group:GROUP, list:LIST, started:null, finished:null, assign_persisted:null, assign_source:null, assigned_at:null, reloads:[],
+  sid:null, scaffold_version:SCAFFOLD_VERSION, half_version:null, guide_seen:false, half_card_seen:false, group:GROUP, list:LIST, started:null, finished:null, assign_persisted:null, assign_source:null, assigned_at:null, reloads:[],
   device:{w:window.innerWidth, h:window.innerHeight, ua:navigator.userAgent},
   stage_times:{}, fast_time_limit_ms:T_SEC*1000, fast_time_limits:LIMITS,
   fast_order:null, fast:[], review_order:null, review:[]
@@ -847,18 +880,18 @@ function resumeFrom(saved, c){
   R.community = {released:[]};
   COMM.running = true;
   R.fast.forEach(function(f){ if (f.verdict === 'pass' || f.verdict === 'warn') releasePost(BY[f.id], f.verdict, []); });
-  R.review.forEach(function(r){ applyFinal(BY[r.id], r.verdict, [], r.open_reason); });
+  R.review.forEach(function(r){ applyFinal(BY[r.id], r.verdict, [], (r.comments || []).filter(function(c){ return !c.removed; }).map(function(c){ return c.reason_text; }).join('；')); });
   R.community = keep;
   byId('sidInput').value = R.sid;
   go(step === 'start' ? 'brief' : step, true);
 }
-/* 管理員編號：第 1 碼 S＝鷹架組／C＝控制組，第 2 碼 A／B＝清單，第 3 碼之後不限；轉大寫、去前後空白。不合格回傳 null */
+/* 管理員編號：第 1 碼 S＝鷹架組／C＝控制組，第 2 碼 A／B＝清單，第 3 碼 1／2＝第二輪前後半版本（1202 起），第 4 碼之後不限；轉大寫、去前後空白。不合格回傳 null */
 function parseCode(raw){
   const sid = String(raw || '').trim().toUpperCase();
-  if (sid.length < 2) return null;
-  const g = {S:'treatment', C:'control'}[sid.charAt(0)], l = sid.charAt(1);
-  if (!g || (l !== 'A' && l !== 'B')) return null;
-  return {sid:sid, group:g, list:l};
+  if (sid.length < 3) return null;
+  const g = {S:'treatment', C:'control'}[sid.charAt(0)], l = sid.charAt(1), h = sid.charAt(2);
+  if (!g || (l !== 'A' && l !== 'B') || (h !== '1' && h !== '2')) return null;
+  return {sid:sid, group:g, list:l, half:parseInt(h, 10)};
 }
 byId('btnStart').onclick = function(){
   const msg = byId('startMsg'); msg.textContent = '';
@@ -886,6 +919,7 @@ byId('btnStart').onclick = function(){
   }
   R.assign_source = overridden ? 'dev_url' : 'code';
   R.sid = sid;
+  R.half_version = c.half;
   R.assign_persisted = persist;
   R.started = now();
   saveAssign();
@@ -1028,14 +1062,14 @@ const TIER_TXT = {best:"✓ 判得好", ok:"△ 可以，但還能更好", wrong
 const VREC = VNAME;
 /* 影片頁：檔案不存在時顯示佔位（dev 有「模擬播完」）。影片已燒字幕，平台不另做字幕，也不另記錄播放資料 */
 const PREP_VIDEO = {
-  treatment: {src:'videos/prep_scaffold.mp4'},
-  control:   {src:'videos/prep_control.mp4'}
+  treatment: {portrait:'videos/prep_scaffold_portrait.mp4', landscape:'videos/prep_scaffold_landscape.mp4'},
+  control:   {portrait:'videos/prep_control_portrait.mp4',   landscape:'videos/prep_control_landscape.mp4'}
 };
 /* 結語卡。開場卡已移除（內容改由影片呈現）；鷹架組結語卡沿用第 12 段，對照組改寫（第二輪不再顯示版規） */
 const PREP_CARDS = {
   treatment: {
     outroTitle: "練習完成",
-    outroHtml: '<p>接下來的二次審核，每則貼文下方都會有剛剛那四個問題。不用回答；想看說明可以點開。</p>'
+    outroHtml: '<p>接下來的二次審核，貼文下方會有剛剛那四個問題。不用回答；想看說明可以點開。</p>'
   },
   control: {
     outroTitle: "練習完成",
@@ -1163,16 +1197,19 @@ function renderPrep(){
   const t = GROUP === 'treatment';
   byId('midPanel').hidden = true;
   PREP.items = prepItems(); PREP.stage = 0; PREP.picked = null; PREP.stageAt = performance.now();
-  R.prep = { kind: t ? 'inoc' : 'rules', order: PREP.items.map(function(it){ return it.key; }), items: [], intro_ms: null, outro_ms: null };
+  R.prep = { kind: t ? 'inoc' : 'rules', order: PREP.items.map(function(it){ return it.key; }), items: [], intro_ms: null, outro_ms: null, video_variant: null };
   prepShow();
 }
 
 /* ---------- 影片頁 ---------- */
 function renderVideoPage(box){
   const t = GROUP === 'treatment', cfg = PREP_VIDEO[t ? 'treatment' : 'control'];
+  /* 依進入影片頁時的視窗比例選檔：寬 >= 高用橫式，否則直式；播放中不切換 */
+  const variant = window.innerWidth >= window.innerHeight ? 'landscape' : 'portrait';
+  if (R.prep) R.prep.video_variant = variant;
   box.innerHTML = '<div class="vpage">'
-    + '<div class="vwrap" id="vWrap">'
-    +   '<video id="prepVideo" src="'+cfg.src+'" playsinline preload="auto" disablepictureinpicture disableremoteplayback controlsList="nodownload noplaybackrate noremoteplayback"></video>'
+    + '<div class="vwrap '+(variant === 'landscape' ? 'land' : 'port')+'" id="vWrap">'
+    +   '<video id="prepVideo" src="'+cfg[variant]+'" playsinline preload="auto" disablepictureinpicture disableremoteplayback controlsList="nodownload noplaybackrate noremoteplayback"></video>'
     +   '<button type="button" class="vplay" id="vPlay" aria-label="播放">▶</button>'
     + '</div>'
     + '<div class="vctl" id="vCtl"><button type="button" class="btn" id="vToggle">播放</button>'
@@ -1315,13 +1352,60 @@ function prepPick(v){
   };
 }
 
-/* ================= 審核任務 ================= */
-const RV = { order:null, i:0, cur:null, verdict:null, basis:[], text:'' };
+/* ================= 審核任務（第二輪）=================
+   前 6／後 6（褪除）：管理員編號第 3 碼 1／2 決定分半版本（R.half_version）。版本 1 前半＝說法 {1,3,5,7,9,11}，後半＝{2,4,6,8,10,12}；
+   版本 2 對調。前後半各自內部隨機、分界固定；第 6 則送出後插入過場卡。鷹架組只有前 6 則有四句問句；對照組 12 則都沒有提示欄。
+   理由改為「段落留言式」：選取貼文中的一段（標題／本文／發文者名稱）或點圖片、或按「貼文沒寫到的事」→ 小框寫理由（≥4 字）→ 選類別（單選）→ 加入。
+   每則 1–3 條。舊的「開放理由＋勾選考慮面向」已移除（欄位保留、填 null）。 */
+const HALF_FIRST = {1:[1,3,5,7,9,11], 2:[2,4,6,8,10,12]};
+const HALF_N = 6, CM_MAX = 3, CM_MIN_CHARS = 4;
+const HALF_ERRORS = [];
+function halfOfClaim(v, c){ return HALF_FIRST[v].indexOf(c) >= 0 ? 1 : 2; }
+function halfVersion(){ return R.half_version === 2 ? 2 : 1; }
+/* 檢查：LIST A／B × 版本 1／2 × 前後半，每半都是 完全沒問題 2、需補充脈絡 2、有錯誤訊息 2；人類 3、AI 3 */
+(function checkHalves(){
+  ['A','B'].forEach(function(L){
+    const hum = LISTS['LIST_'+L+'_human_claims'] || [];
+    [1,2].forEach(function(v){ [1,2].forEach(function(h){
+      const cat = {accurate:0, context:0, false:0}, src = {human:0, ai:0};
+      for (let c = 1; c <= 12; c++){
+        if (halfOfClaim(v, c) !== h) continue;
+        const s = hum.indexOf(c) >= 0 ? 'human' : 'ai';
+        const post = ALL_POSTS.filter(function(p){ return p.claim_id === c && p.source === s; })[0];
+        if (!post){ HALF_ERRORS.push('LIST '+L+' 找不到說法 '+c+' 的 '+s+' 版'); continue; }
+        cat[post.category]++; src[s]++;
+      }
+      if (cat.accurate !== 2 || cat.context !== 2 || cat.false !== 2 || src.human !== 3 || src.ai !== 3)
+        HALF_ERRORS.push('LIST '+L+' 版本 '+v+' 第 '+h+' 半不平衡：'+JSON.stringify(cat)+' '+JSON.stringify(src));
+    }); });
+  });
+  HALF_ERRORS.forEach(function(e){ console.error('[分半] ' + e); });
+})();
+function checkHalfActual(order){
+  [0, 1].forEach(function(h){
+    const part = order.slice(h * HALF_N, (h + 1) * HALF_N).map(function(id){ return BY[id]; });
+    const cat = {accurate:0, context:0, false:0}, src = {human:0, ai:0};
+    part.forEach(function(p){ cat[p.category]++; src[p.source]++; });
+    if (part.length !== HALF_N || cat.accurate !== 2 || cat.context !== 2 || cat.false !== 2 || src.human !== 3 || src.ai !== 3){
+      const m = '這位受試者第 ' + (h + 1) + ' 半不平衡：' + JSON.stringify(cat) + ' ' + JSON.stringify(src);
+      HALF_ERRORS.push(m); console.error('[分半] ' + m);
+    }
+  });
+}
+const RV = { order:null, i:0, cur:null, verdict:null, box:null };
 function rvStart(){
   if (RV.order) return;
-  RV.order = R.review_order ? R.review_order.slice() : shuffled(POSTS).map(function(p){ return p.id; });
+  if (R.review_order) RV.order = R.review_order.slice();
+  else {
+    const v = halfVersion(), first = [], second = [];
+    POSTS.forEach(function(p){ (halfOfClaim(v, p.claim_id) === 1 ? first : second).push(p); });
+    RV.order = shuffled(first).concat(shuffled(second)).map(function(p){ return p.id; });
+  }
   R.review_order = RV.order.slice();
+  checkHalfActual(RV.order);
   RV.i = R.review.length;
+  if (RV.i === 0 && !R.guide_seen){ renderGuide(); return; }
+  if (RV.i === HALF_N && !R.half_card_seen){ renderHalfCard(); return; }
   rvRender();
 }
 function prevRoundText(id){
@@ -1329,24 +1413,44 @@ function prevRoundText(id){
   if (!f || f.verdict === 'timeout') return '第一輪：時間到未決定';
   return '第一輪：' + VNAME[f.verdict];
 }
+/* 操作說明卡（兩組相同）：二次審核前流程之後、第 1 則之前。示範貼文內容待補（目前為佔位「示範貼文」），不計分、不進 POSTS */
+function renderGuide(){
+  byId('rvCount').textContent = '操作說明'; byId('rvBar').style.width = '0%';
+  byId('rvStage').innerHTML = '<div class="panel guide">'
+    + '<h2>操作說明</h2>'
+    + '<div class="gdemo"><div class="gpost">示範貼文</div></div>'
+    + '<div class="gsteps">'
+    +   '<div class="gstep"><div class="gmock"><span class="gtext">示範<mark class="note gpulse">貼文</mark></span><span class="gpill">寫理由</span></div><div class="gcap">① 選一段</div></div>'
+    +   '<div class="gstep"><div class="gmock"><span class="gline"></span><span class="gline short"></span></div><div class="gcap">② 寫一句</div></div>'
+    +   '<div class="gstep"><div class="gmock"><span class="gchip"></span><span class="gchip"></span><span class="gchip on"></span></div><div class="gcap">③ 選類別</div></div>'
+    +   '<div class="gstep"><div class="gmock"><span class="gpill wide">貼文沒寫到的事</span></div><div class="gcap">貼文沒寫到的事</div></div>'
+    + '</div>'
+    + '<button class="btn primary" id="guideGo">開始審核</button></div>';
+  byId('guideGo').onclick = function(){ R.guide_seen = true; save(); rvRender(); };
+}
+function renderHalfCard(){
+  byId('rvCount').textContent = '二次審核 '+HALF_N+' / '+RV.order.length; byId('rvBar').style.width = '50%';
+  byId('rvStage').innerHTML = '<div class="panel"><p>已經審完一半，接下來還有 6 則。</p><button class="btn primary" id="halfGo">繼續</button></div>';
+  byId('halfGo').onclick = function(){ R.half_card_seen = true; save(); rvRender(); window.scrollTo({top:0}); };
+}
 function rvRender(){
   if (RV.i >= RV.order.length){ go('debrief'); return; }
   const p = BY[RV.order[RV.i]];
+  const firstHalf = RV.i < HALF_N, prompted = GROUP === 'treatment' && firstHalf;
   byId('rvCount').textContent = '二次審核 '+(RV.i+1)+' / '+RV.order.length;
   byId('rvBar').style.width = (RV.i/RV.order.length*100)+'%';
-  RV.verdict = null; RV.basis = []; RV.text = '';
-  RV.cur = { id:p.id, position:RV.i+1, shown_at:now(), t0:performance.now(), first_click_ms:null,
-             verdict_changes:[], open_first_key_ms:null, open_done_ms:null, basis_toggles:0,
-             basis_order: shuffled(BASIS.map(function(b){ return b.id; })),
-             aid_kind: GROUP === 'treatment' ? 'ssr_tips' : null, aid_events:[], notes:[] };
+  RV.verdict = null; RV.box = null;
+  RV.cur = { id:p.id, position:RV.i+1, half:(firstHalf ? 1 : 2), prompted:prompted, shown_at:now(), t0:performance.now(), first_click_ms:null,
+             verdict_changes:[], basis_order: shuffled(BASIS.map(function(b){ return b.id; })),
+             aid_kind: prompted ? 'ssr_tips' : null, aid_events:[], comments:[] };
   byId('rvStage').innerHTML =
     '<div class="queue">'
     + devLabel(p)
-    + '<div class="qhead"><span>二次審核</span><span class="right prevround">'+(DEV ? prevRoundText(p.id) : '')+'</span></div>'
-    + '<div class="ph">'+avHtml(p)+'<div class="pm"><div class="pn">'+esc(p.poster.name)+'</div><div class="ps">'+posterSub(p)+'</div></div></div>'
+    + '<div class="qhead"><span>二次審核</span><span class="right prevround">'+(DEV ? prevRoundText(p.id)+'｜第 '+RV.cur.half+' 半'+(prompted ? '（有問句）' : '') : '')+'</span></div>'
+    + '<div class="ph">'+avHtml(p)+'<div class="pm"><div class="pn"><span class="pf" data-f="poster">'+cmHtml(p.poster.name, 'poster')+'</span></div><div class="ps">'+posterSub(p)+'</div></div></div>'
     + rtagsHtml(p) + pendingTag(p)
-    + '<div class="pb"><b class="pf" data-f="title">'+noteHtml(p.title, 'title')+'</b><span class="pf" data-f="body">'+noteHtml(p.body, 'body')+'</span></div>'
-    + aidBoxHtml()
+    + '<div class="pb"><b class="pf" data-f="title">'+cmHtml(p.title, 'title')+'</b><span class="pf" data-f="body">'+cmHtml(p.body, 'body')+'</span></div>'
+    + (prompted ? aidBoxHtml() : '')
     + '<div class="decide">'
     +   '<div class="vbtns">'
     +     '<button class="vbtn pass" data-v="pass" aria-pressed="false">'+CRITERIA.pass.label+'<small>'+CRITERIA.pass.short+'</small></button>'
@@ -1361,174 +1465,224 @@ function rvRender(){
     RV.cur.aid_events.push({key:k, action:action, ms:Math.round(performance.now() - RV.cur.t0)});
   });
   byId('rvSubmit').onclick = rvSubmit;
+  cmHide();
 }
-/* ---------- 筆記標示（兩組都有，選填） ----------
-   在該則貼文的標題或本文選取文字 → 出現「標記」→ 該段加淺藍底線（可多段）；點已標記的文字 → 「取消標記」。
-   不出現任何問句、面向或建議。標記只在該則審核期間可改，送出後鎖定。
-   紀錄：notes[{field:'title'|'body', start, end, text, created_ms, removed}]；start／end 為該欄位原文的字元位置。 */
-const NOTE_BTN_TXT = '標記', NOTE_UNDO_TXT = '取消標記';
-const NOTE = { pending:null, undoIdx:null, timer:null };
-function noteHtml(text, field){
-  const list = ((RV.cur && RV.cur.notes) ? RV.cur.notes : []).map(function(n, i){ return {n:n, i:i}; })
-    .filter(function(x){ return x.n.field === field && !x.n.removed; })
-    .sort(function(a, b){ return a.n.start - b.n.start; });
+
+/* ---------- 段落留言式理由 ---------- */
+const CM_WRITE_TXT = '寫理由', CM_MISSING_TXT = '貼文沒寫到的事';
+const CM = { pending:null, popIdx:null, timer:null };
+function cmActive(){ return RV.cur ? RV.cur.comments.filter(function(c){ return !c.removed; }) : []; }
+/* 把某欄位原文依「有效留言的錨點」切段，加上淺藍底線 */
+function cmHtml(text, field){
+  const list = ((RV.cur && RV.cur.comments) ? RV.cur.comments : []).map(function(c, i){ return {c:c, i:i}; })
+    .filter(function(x){ return x.c.anchor === field && !x.c.removed && x.c.start !== null; })
+    .sort(function(a, b){ return a.c.start - b.c.start; });
   let out = '', pos = 0;
   list.forEach(function(x){
-    if (x.n.start < pos) return;
-    out += esc(text.slice(pos, x.n.start)) + '<mark class="note" data-n="'+x.i+'">' + esc(text.slice(x.n.start, x.n.end)) + '</mark>';
-    pos = x.n.end;
+    if (x.c.start < pos) return;
+    out += esc(text.slice(pos, x.c.start)) + '<mark class="note" data-n="'+x.i+'">' + esc(text.slice(x.c.start, x.c.end)) + '</mark>';
+    pos = x.c.end;
   });
   return out + esc(text.slice(pos));
 }
-function noteRefresh(){
+function cmRefreshText(){
   if (!RV.cur) return;
   const p = BY[RV.cur.id];
-  const t = document.querySelector('#rvStage .pf[data-f="title"]'), b = document.querySelector('#rvStage .pf[data-f="body"]');
-  if (t) t.innerHTML = noteHtml(p.title, 'title');
-  if (b) b.innerHTML = noteHtml(p.body, 'body');
+  const src = {poster:p.poster.name, title:p.title, body:p.body};
+  document.querySelectorAll('#rvStage .pf').forEach(function(el){ el.innerHTML = cmHtml(src[el.dataset.f], el.dataset.f); });
 }
-function noteEls(){
-  let btn = byId('noteBtn'), undo = byId('noteUndo');
-  if (!btn){
-    btn = document.createElement('button'); btn.type = 'button'; btn.id = 'noteBtn'; btn.className = 'notepop'; btn.hidden = true; btn.textContent = NOTE_BTN_TXT;
-    btn.addEventListener('mousedown', function(e){ e.preventDefault(); });      /* 保持選取 */
-    btn.addEventListener('click', noteAdd);
-    document.body.appendChild(btn);
-  }
-  if (!undo){
-    undo = document.createElement('button'); undo.type = 'button'; undo.id = 'noteUndo'; undo.className = 'notepop'; undo.hidden = true; undo.textContent = NOTE_UNDO_TXT;
-    undo.addEventListener('click', function(){
-      if (RV.cur && NOTE.undoIdx !== null && RV.cur.notes[NOTE.undoIdx]) RV.cur.notes[NOTE.undoIdx].removed = true;
-      NOTE.undoIdx = null; undo.hidden = true; noteRefresh();
-    });
-    document.body.appendChild(undo);
-  }
-  return {btn:btn, undo:undo};
+function cmAnchorLabel(c){
+  if (c.anchor === 'missing') return '貼文沒寫到的事';
+  if (c.anchor === 'image') return '圖片';
+  const t = c.text_anchor || '';
+  return '「' + (t.length > 16 ? t.slice(0, 16) + '…' : t) + '」';
 }
-/* 目前選取範圍 → {field, start, end, text, rect}；不在同一個標題／本文欄位內、或和既有標記重疊就回傳 null */
-function noteSel(){
-  if (cur !== 'review' || !RV.cur) return null;
+function cmFormHtml(){
+  return '<div class="subform cmform">'
+    + '<p class="lab">在貼文中選一段，寫下你的理由；如果是貼文沒寫到的事，按下方按鈕。</p>'
+    + '<div class="cmbar"><button type="button" class="btn" id="cmMissing">'+CM_MISSING_TXT+'</button><span class="hint" id="cmCount"></span></div>'
+    + '<div id="cmList" class="cmlist"></div>'
+    + '<div class="cmbox" id="cmBox" hidden>'
+    +   '<div class="cmanchor" id="cmAnchor"></div>'
+    +   '<textarea id="cmText" rows="2"></textarea>'
+    +   '<div id="cmCatWrap" hidden><div class="chips">'+RV.cur.basis_order.map(function(id){ const b = BASIS_BY[id];
+          return '<button type="button" class="chip" data-k="'+b.id+'" aria-pressed="false">'+esc(b.label)+(DEV ? '<span class="ssrtag">'+esc(b.code)+'</span>' : '')+'</button>'; }).join('')+'</div></div>'
+    +   '<div class="cmact"><button type="button" class="btn" id="cmCancel">取消</button><button type="button" class="btn primary" id="cmAdd" disabled>加入</button></div>'
+    + '</div></div>';
+}
+function cmBind(){
+  byId('cmMissing').onclick = function(){ if (cmActive().length < CM_MAX) cmOpen({anchor:'missing', start:null, end:null, text_anchor:null}, null); };
+  byId('cmCancel').onclick = cmClose;
+  byId('cmAdd').onclick = cmCommit;
+  byId('cmText').addEventListener('input', cmBoxCheck);
+  byId('cmCatWrap').querySelectorAll('.chip').forEach(function(c){
+    c.onclick = function(){
+      RV.box.cat = c.dataset.k;
+      byId('cmCatWrap').querySelectorAll('.chip').forEach(function(x){ x.setAttribute('aria-pressed', String(x === c)); });
+      cmBoxCheck();
+    };
+  });
+  cmRefreshList();
+}
+function cmOpen(anchor, editIdx){
+  const ed = editIdx !== null && editIdx !== undefined ? RV.cur.comments[editIdx] : null;
+  RV.box = {anchor:anchor, edit:editIdx, cat: ed ? ed.category : null};
+  byId('cmBox').hidden = false;
+  byId('cmAnchor').textContent = (anchor.anchor === 'missing' ? '貼文沒寫到的事' : (anchor.anchor === 'image' ? '圖片' : '「' + (anchor.text_anchor.length > 30 ? anchor.text_anchor.slice(0, 30) + '…' : anchor.text_anchor) + '」'));
+  byId('cmText').value = ed ? ed.reason_text : '';
+  byId('cmCatWrap').querySelectorAll('.chip').forEach(function(x){ x.setAttribute('aria-pressed', String(!!ed && x.dataset.k === ed.category)); });
+  cmBoxCheck();
+  cmWriteHide();
+  const sel = window.getSelection(); if (sel) sel.removeAllRanges();
+  byId('cmText').focus();
+  if (byId('cmBox').scrollIntoView) byId('cmBox').scrollIntoView({block:'nearest'});
+}
+function cmClose(){ RV.box = null; if (byId('cmBox')) byId('cmBox').hidden = true; }
+function cmHide(){ cmClose(); cmWriteHide(); const pop = byId('cmPop'); if (pop) pop.hidden = true; }
+function cmBoxCheck(){
+  if (!RV.box) return;
+  const enough = countChars(byId('cmText').value) >= CM_MIN_CHARS;
+  byId('cmCatWrap').hidden = !enough;
+  byId('cmAdd').disabled = !(enough && RV.box.cat);
+}
+function cmCommit(){
+  if (!RV.box) return;
+  const text = byId('cmText').value.trim();
+  if (countChars(text) < CM_MIN_CHARS || !RV.box.cat) return;
+  if (RV.box.edit !== null){
+    const c = RV.cur.comments[RV.box.edit];
+    c.reason_text = text; c.category = RV.box.cat; c.edited = true;
+  } else {
+    if (cmActive().length >= CM_MAX) return;
+    const a = RV.box.anchor;
+    RV.cur.comments.push({anchor:a.anchor, start:a.start, end:a.end, text_anchor:a.text_anchor, reason_text:text, category:RV.box.cat,
+      created_ms:Math.round(performance.now() - RV.cur.t0), edited:false, removed:false});
+  }
+  cmClose(); cmRefreshText(); cmRefreshList(); rvCheck();
+}
+function cmRefreshList(){
+  const list = byId('cmList'); if (!list) return;
+  const act = RV.cur.comments.map(function(c, i){ return {c:c, i:i}; }).filter(function(x){ return !x.c.removed; });
+  list.innerHTML = act.map(function(x){
+    return '<div class="cmitem" data-i="'+x.i+'"><div class="cmmeta">'+esc(cmAnchorLabel(x.c))+'</div><div class="cmtxt">'+esc(x.c.reason_text)+'</div>'
+      + '<div class="cmcat">'+esc(BASIS_BY[x.c.category] ? BASIS_BY[x.c.category].label : '')+'</div>'
+      + '<div class="cmacts"><button type="button" class="cmedit">編輯</button><button type="button" class="cmdel">刪除</button></div></div>';
+  }).join('');
+  list.querySelectorAll('.cmitem').forEach(function(row){
+    const i = parseInt(row.dataset.i, 10);
+    row.querySelector('.cmedit').onclick = function(){ cmEdit(i); };
+    row.querySelector('.cmdel').onclick = function(){ cmDelete(i); };
+  });
+  byId('cmCount').textContent = '已寫 ' + act.length + ' / ' + CM_MAX + ' 條';
+  byId('cmMissing').disabled = act.length >= CM_MAX;
+}
+function cmEdit(i){ const c = RV.cur.comments[i]; if (!c || c.removed) return; cmOpen({anchor:c.anchor, start:c.start, end:c.end, text_anchor:c.text_anchor}, i); }
+function cmDelete(i){
+  const c = RV.cur.comments[i]; if (!c) return;
+  c.removed = true;
+  if (RV.box && RV.box.edit === i) cmClose();
+  cmRefreshText(); cmRefreshList(); rvCheck();
+}
+/* 選取範圍 → {anchor, start, end, text_anchor, rect}；不在同一個標題／本文／發文者欄位內、或和既有留言重疊就回傳 null */
+function cmSel(){
+  if (cur !== 'review' || !RV.cur || !RV.verdict) return null;
   const sel = window.getSelection();
   if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return null;
   const r = sel.getRangeAt(0);
   function fieldOf(node){ const el = node.nodeType === 3 ? node.parentNode : node; return (el && el.closest) ? el.closest('#rvStage .pf') : null; }
   const f1 = fieldOf(r.startContainer), f2 = fieldOf(r.endContainer);
   if (!f1 || f1 !== f2) return null;
-  const field = f1.dataset.f, p = BY[RV.cur.id], src = field === 'title' ? p.title : p.body;
+  const field = f1.dataset.f, p = BY[RV.cur.id], src = field === 'title' ? p.title : (field === 'poster' ? p.poster.name : p.body);
   function off(node, o){ const rr = document.createRange(); rr.selectNodeContents(f1); rr.setEnd(node, o); return rr.toString().length; }
   let s = off(r.startContainer, r.startOffset), e = off(r.endContainer, r.endOffset);
   while (s < e && /\s/.test(src.charAt(s))) s++;
   while (e > s && /\s/.test(src.charAt(e - 1))) e--;
   if (e <= s) return null;
-  if (RV.cur.notes.some(function(n){ return !n.removed && n.field === field && s < n.end && e > n.start; })) return null;
+  if (RV.cur.comments.some(function(c){ return !c.removed && c.anchor === field && s < c.end && e > c.start; })) return null;
   const rects = r.getClientRects();
-  return {field:field, start:s, end:e, text:src.slice(s, e), rect:(rects.length ? rects[rects.length - 1] : r.getBoundingClientRect())};
+  return {anchor:field, start:s, end:e, text_anchor:src.slice(s, e), rect:(rects.length ? rects[rects.length - 1] : r.getBoundingClientRect())};
 }
-function noteSync(){
-  const els = noteEls(), s = noteSel();
-  if (!s){ els.btn.hidden = true; NOTE.pending = null; return; }
-  NOTE.pending = s;
-  els.undo.hidden = true;
-  els.btn.hidden = false;
-  const w = els.btn.offsetWidth;
-  els.btn.style.left = Math.min(Math.max(8, s.rect.right - w / 2), Math.max(8, window.innerWidth - w - 8)) + 'px';
-  els.btn.style.top = (s.rect.bottom + 8) + 'px';
+function cmWriteEl(){
+  let b = byId('cmWrite');
+  if (!b){
+    b = document.createElement('button'); b.type = 'button'; b.id = 'cmWrite'; b.className = 'notepop'; b.hidden = true; b.textContent = CM_WRITE_TXT;
+    b.addEventListener('mousedown', function(e){ e.preventDefault(); });      /* 保持選取 */
+    b.addEventListener('click', function(){ const s = CM.pending; if (s && cmActive().length < CM_MAX) cmOpen({anchor:s.anchor, start:s.start, end:s.end, text_anchor:s.text_anchor}, null); });
+    document.body.appendChild(b);
+  }
+  return b;
 }
-function noteAdd(){
-  const s = NOTE.pending;
-  if (!s || !RV.cur) return;
-  RV.cur.notes.push({field:s.field, start:s.start, end:s.end, text:s.text, created_ms:Math.round(performance.now() - RV.cur.t0), removed:false});
-  NOTE.pending = null; noteEls().btn.hidden = true;
-  const sel = window.getSelection(); if (sel) sel.removeAllRanges();
-  noteRefresh();
+function cmWriteHide(){ const b = byId('cmWrite'); if (b) b.hidden = true; CM.pending = null; }
+function cmSync(){
+  const b = cmWriteEl(), s = cmSel();
+  if (!s){ b.hidden = true; CM.pending = null; return; }
+  CM.pending = s;
+  const pop = byId('cmPop'); if (pop) pop.hidden = true;
+  b.disabled = cmActive().length >= CM_MAX;
+  b.hidden = false;
+  const w = b.offsetWidth;
+  b.style.left = Math.min(Math.max(8, s.rect.right - w / 2), Math.max(8, window.innerWidth - w - 8)) + 'px';
+  b.style.top = (s.rect.bottom + 8) + 'px';
 }
-(function noteInit(){
-  document.addEventListener('selectionchange', function(){ clearTimeout(NOTE.timer); NOTE.timer = setTimeout(noteSync, 150); });
+function cmPopEl(){
+  let pop = byId('cmPop');
+  if (!pop){
+    pop = document.createElement('div'); pop.id = 'cmPop'; pop.className = 'notepop cmpop'; pop.hidden = true;
+    pop.innerHTML = '<button type="button" id="cmPopEdit">編輯</button><button type="button" id="cmPopDel">刪除</button>';
+    document.body.appendChild(pop);
+    pop.querySelector('#cmPopEdit').addEventListener('click', function(){ const i = CM.popIdx; pop.hidden = true; if (i !== null) cmEdit(i); });
+    pop.querySelector('#cmPopDel').addEventListener('click', function(){ const i = CM.popIdx; pop.hidden = true; if (i !== null) cmDelete(i); });
+  }
+  return pop;
+}
+(function cmInit(){
+  document.addEventListener('selectionchange', function(){ clearTimeout(CM.timer); CM.timer = setTimeout(cmSync, 150); });
   document.addEventListener('click', function(e){
-    const t = e.target, els = noteEls();
+    const t = e.target, pop = cmPopEl();
     const mk = t.closest ? t.closest('#rvStage mark.note') : null;
     if (mk && RV.cur){
-      NOTE.undoIdx = parseInt(mk.dataset.n, 10);
+      CM.popIdx = parseInt(mk.dataset.n, 10);
       const rc = mk.getClientRects(), r = rc[rc.length - 1] || mk.getBoundingClientRect();
-      els.btn.hidden = true; els.undo.hidden = false;
-      const w = els.undo.offsetWidth;
-      els.undo.style.left = Math.min(Math.max(8, r.left), Math.max(8, window.innerWidth - w - 8)) + 'px';
-      els.undo.style.top = (r.bottom + 6) + 'px';
+      cmWriteHide(); pop.hidden = false;
+      const w = pop.offsetWidth;
+      pop.style.left = Math.min(Math.max(8, r.left), Math.max(8, window.innerWidth - w - 8)) + 'px';
+      pop.style.top = (r.bottom + 6) + 'px';
       return;
     }
-    if (t !== els.undo) els.undo.hidden = true;
+    const img = t.closest ? t.closest('#rvStage .pimg') : null;     /* 圖片錨點（貼文有圖片時） */
+    if (img && RV.cur && RV.verdict && byId('cmBox') && cmActive().length < CM_MAX){ cmOpen({anchor:'image', start:null, end:null, text_anchor:null}, null); return; }
+    if (!(t.closest && t.closest('#cmPop'))) pop.hidden = true;
   });
-  window.addEventListener('scroll', function(){ const u = byId('noteUndo'); if (u) u.hidden = true; }, {passive:true});
+  window.addEventListener('scroll', function(){ const u = byId('cmPop'); if (u) u.hidden = true; }, {passive:true});
 })();
-const OPEN_PROMPT = {
-  pass:"用一句話寫下你放行的原因（寫入管理日誌，只有管理團隊看得到）",
-  warn:"用一句話寫下要提醒成員的內容（成員會看到）",
-  back:"用一句話告訴作者為什麼退回"
-};
+
 function rvPick(v){
   const ms = Math.round(performance.now() - RV.cur.t0);
   if (RV.cur.first_click_ms === null) RV.cur.first_click_ms = ms;
   if (v === RV.verdict) return;
-  const oldTa = byId('rvText');
-  if (oldTa) RV.text = oldTa.value;          /* 換處置：保留開放理由，清空勾選 */
   RV.cur.verdict_changes.push({v:v, ms:ms});
-  RV.verdict = v; RV.basis = [];
+  const first = !RV.verdict;
+  RV.verdict = v;
   byId('rvStage').querySelectorAll('.vbtn').forEach(function(b){ b.setAttribute('aria-pressed', String(b.dataset.v===v)); });
-  const sub = byId('rvSub');
-  sub.innerHTML = '<div class="subform">'
-    + '<p class="notehint">可以在貼文中選取文字，標出你的理由指的是哪一段（不一定要標）。</p>'
-    + '<p class="lab">'+OPEN_PROMPT[v]+'</p>'
-    + '<textarea id="rvText" rows="3"></textarea>'
-    + '<div class="hint" id="rvLen"></div>'
-    + (v==='warn' ? '<div class="labelprev" id="rvPrev" hidden></div>' : '')
-    + '<div id="rvBasisBox" hidden>'
-    +   '<p class="lab">你做這個決定時，主要考慮了哪些？（至少選 1 項）</p>'
-    +   '<div class="chips">'+RV.cur.basis_order.map(function(id){ const b = BASIS_BY[id];
-          return '<button type="button" class="chip" data-k="'+b.id+'" aria-pressed="false">'+esc(b.label)+(DEV ? '<span class="ssrtag">'+esc(b.code)+'</span>' : '')+'</button>'; }).join('')+'</div>'
-    + '</div></div>';
-  const ta = byId('rvText');
-  ta.value = RV.text;
-  ta.addEventListener('input', function(){
-    const t = Math.round(performance.now() - RV.cur.t0);
-    if (RV.cur.open_first_key_ms === null) RV.cur.open_first_key_ms = t;
-    if (RV.cur.open_done_ms === null && countChars(ta.value) >= OPEN_MIN) RV.cur.open_done_ms = t;
-    RV.text = ta.value;
-    rvCheck();
-  });
-  sub.querySelectorAll('.chip').forEach(function(c){
-    c.onclick = function(){
-      const k = c.dataset.k, i = RV.basis.indexOf(k);
-      if (i >= 0) RV.basis.splice(i,1); else RV.basis.push(k);
-      c.setAttribute('aria-pressed', String(i < 0));
-      RV.cur.basis_toggles++;
-      rvCheck();
-    };
-  });
+  if (first){ byId('rvSub').innerHTML = cmFormHtml(); cmBind(); }
   rvCheck();
 }
-function rvOpenText(){ const ta = byId('rvText'); return ta ? ta.value.trim() : ''; }
 function rvCheck(){
-  const len = countChars(byId('rvText') ? byId('rvText').value : '');
-  const enough = len >= OPEN_MIN;
-  const box = byId('rvBasisBox'); if (box) box.hidden = !enough;
-  const lenEl = byId('rvLen'); if (lenEl) lenEl.textContent = (len > 0 && !enough) ? '再多寫一點' : '';
-  const ok = !!RV.verdict && enough && RV.basis.length >= 1;
+  const n = cmActive().length;
+  const ok = !!RV.verdict && n >= 1;
   byId('rvSubmit').disabled = !ok;
-  byId('rvHint').textContent = (!RV.verdict || ok || !enough) ? '' : '請至少選 1 項';
-  const prev = byId('rvPrev');
-  if (prev){
-    const t = rvOpenText();
-    prev.hidden = !t;
-    prev.innerHTML = '<small>成員會看到</small>⚠ 管理員提醒：' + esc(t);
-  }
+  byId('rvHint').textContent = (RV.verdict && n < 1) ? '至少寫 1 條理由' : '';
 }
 function rvSubmit(){
   const p = BY[RV.cur.id];
+  const act = cmActive();
+  cmHide();
   const rec = Object.assign({}, RV.cur, {
-    verdict:RV.verdict, open_reason: rvOpenText(), open_reason_len: countChars(rvOpenText()),
-    basis: RV.basis.slice(), basis_n: RV.basis.length, basis_codes: RV.basis.map(function(k){ return BASIS_BY[k].code; }),
+    verdict:RV.verdict, comments_count: act.length,
+    /* 舊的開放理由＋勾選考慮面向已移除，欄位保留但填 null（向下相容） */
+    open_reason:null, open_reason_len:null, open_first_key_ms:null, open_done_ms:null,
+    basis:null, basis_n:null, basis_codes:null, basis_toggles:null,
     decision_ms: Math.round(performance.now() - RV.cur.t0),
-    notes_count: RV.cur.notes.filter(function(n){ return !n.removed; }).length,
     aid_open_count: RV.cur.aid_events.filter(function(e){ return e.action === 'open'; }).length,
     aid_opened_keys: RV.cur.aid_events.reduce(function(a,e){ if (e.action === 'open' && a.indexOf(e.key) < 0) a.push(e.key); return a; }, [])
   });
@@ -1542,11 +1696,12 @@ function rvSubmit(){
   rec.shift = rec.stage1_verdict === 'timeout' ? null : LV[rec.verdict] - LV[rec.stage1_verdict];
   delete rec.t0;
   R.review.push(rec);
-  applyFinal(p, rec.verdict, [], rec.open_reason);
+  applyFinal(p, rec.verdict, [], act.map(function(c){ return c.reason_text; }).join('；'));
   save();
   RV.i++;
-  rvRender();
   window.scrollTo({top:0});
+  if (RV.i === HALF_N && !R.half_card_seen){ renderHalfCard(); return; }
+  rvRender();
 }
 
 /* ================= 完成與匯出 ================= */
@@ -1570,10 +1725,10 @@ function trialRows(){
       fast_conf_ms:f.conf_ms, fast_conf_adjust:f.conf_adjust,
       rv_position:r.position, rv_verdict:r.verdict,
       rv_open_reason:r.open_reason, rv_open_len:r.open_reason_len, rv_open_first_key_ms:r.open_first_key_ms, rv_open_done_ms:r.open_done_ms,
-      rv_basis:(r.basis || []).join('|'), rv_basis_n:(r.basis || []).length, rv_basis_codes:(r.basis_codes || []).join('|'), rv_basis_order:(r.basis_order || []).join('|'), rv_basis_toggles:r.basis_toggles,
+      rv_basis:r.basis ? r.basis.join('|') : null, rv_basis_n:r.basis ? r.basis.length : null, rv_basis_codes:r.basis_codes ? r.basis_codes.join('|') : null, rv_basis_order:(r.basis_order || []).join('|'), rv_basis_toggles:r.basis_toggles,
       rv_first_click_ms:r.first_click_ms, rv_decision_ms:r.decision_ms,
       rv_verdict_changes:r.verdict_changes ? r.verdict_changes.length : null,
-      rv_notes_count:r.notes_count, rv_notes:r.notes ? JSON.stringify(r.notes) : '',
+      rv_half:r.half, rv_prompted:r.prompted, rv_comments_count:r.comments_count, rv_comments:r.comments ? JSON.stringify(r.comments) : '',
       changed:r.changed, shift:r.shift,
       fast_limit_s:LIMITS[p.id]
     };
@@ -1583,7 +1738,7 @@ function upload(stage){
   if (!/^https:\/\/script\.google\.com\//.test(GAS_URL)){ upDone(false, '尚未設定 GAS_URL'); return Promise.resolve(false); }
   const done = R.fast.filter(function(x){ return x.verdict !== 'timeout'; });
   const body = JSON.stringify({
-    stage:stage, study:STUDY, scaffold_version:SCAFFOLD_VERSION, session:R.session, sid:R.sid, group:R.group, list:R.list, mode:MODE || '', assign_source:R.assign_source, dev:DEV,
+    stage:stage, study:STUDY, scaffold_version:SCAFFOLD_VERSION, half_version:R.half_version, session:R.session, sid:R.sid, group:R.group, list:R.list, mode:MODE || '', assign_source:R.assign_source, dev:DEV,
     started:R.started, finished:R.finished, time_limit_s:T_SEC,
     n_reloads:(R.reloads || []).length, assign_persisted:R.assign_persisted,
     n_fast:R.fast.length, n_timeout:R.fast.length - done.length,
@@ -1721,7 +1876,7 @@ if (DEV){
   function updateDevInfo(){
     const sid = R.sid || byId('sidInput').value.trim() || '（尚未輸入）';
     const src = ASSIGN_SRC === 'restored' ? '由編號決定（讀回進度）' : (ASSIGN_SRC === 'dev_url' || DEV_GROUP_URL || DEV_LIST_URL ? 'dev 網址覆蓋（不寫入分派紀錄）' : '由管理員編號決定（dev 不寫入分派紀錄）');
-    byId('devInfo').innerHTML = 'sid：'+esc(sid)+'　｜　group：<i class="lst">'+GROUP+'</i>　｜　list：<i class="lst">LIST '+LIST+'</i>　｜　'+src+'　｜　待補貼文：'+PENDING_POSTS.length+' 篇';
+    byId('devInfo').innerHTML = 'sid：'+esc(sid)+'　｜　group：<i class="lst">'+GROUP+'</i>　｜　list：<i class="lst">LIST '+LIST+'</i>　｜　分半版本：'+halfVersion()+'　｜　'+src+'　｜　待補貼文：'+PENDING_POSTS.length+' 篇';
   }
   window.updateDevInfo = updateDevInfo;
   byId('sidInput').addEventListener('input', updateDevInfo);
@@ -1735,7 +1890,7 @@ if (DEV){
   byId('devListB').onclick = function(){ devSwitchList('B'); };
   updateDevInfo();
   (function(){
-    const w = CONFIG_PROBLEMS.map(function(x){ return '⚠ 設定錯誤：'+x; }).concat(PREP_ERRORS.map(function(x){ return '⚠ 練習標示錯誤：'+x; })).concat(PENDING_POSTS.length ? ['⚠ 還有待補的貼文，不能正式施測：'+PENDING_POSTS.map(function(p){ return p.post_code+'（claim '+p.claim_id+' '+(p.source==='human'?'人類':'AI')+'）'; }).join('、')] : []);
+    const w = CONFIG_PROBLEMS.map(function(x){ return '⚠ 設定錯誤：'+x; }).concat(PREP_ERRORS.map(function(x){ return '⚠ 練習標示錯誤：'+x; })).concat(HALF_ERRORS.map(function(x){ return '⚠ 分半設定錯誤：'+x; })).concat(PENDING_POSTS.length ? ['⚠ 還有待補的貼文，不能正式施測：'+PENDING_POSTS.map(function(p){ return p.post_code+'（claim '+p.claim_id+' '+(p.source==='human'?'人類':'AI')+'）'; }).join('、')] : []);
     if (w.length){ const el = byId('devWarn'); el.textContent = w.join('\n'); el.hidden = false; }
   })();
   byId('devGroup').value = GROUP;
