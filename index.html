@@ -177,6 +177,9 @@ mark.pn{background:none;color:inherit;text-decoration:underline;text-decoration-
 .hlintro{font-size:.85rem;color:var(--ink-2);margin:.2rem 0 .4rem}
 #hlSlot{padding:0 1rem}
 #hlSlot>#hlOpen{margin:.1rem 0 .7rem}
+.pend{display:none !important}
+.pop{animation:popin .45s ease-out}
+@keyframes popin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .hlhead{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
 .hltog{font-size:.78rem;padding:.2rem .7rem}
 .hllist,.anotes{display:grid;gap:.4rem;margin:.7rem 0}
@@ -1288,14 +1291,14 @@ function hlOpen(it, forced){
     if (!PREP.open) PREP.open = {opened:true, phase: PREP.picked ? 'after_verdict' : 'before_verdict', ms: ms};
     PREP.mev.push({action:'open', phase: PREP.picked ? 'after_verdict' : 'before_verdict', ms: ms});
   }
-  RV.cur.marksOpen = true;
+  if (!forced) RV.cur.marksOpen = true;
   byId('hlSlot').innerHTML = hlListHtml(it, !forced);
   cmRefreshText();
   hlListBind(byId('m-scaffold'));
   if (!forced) byId('hlClose').onclick = function(){ hlClose(it); };
 }
 function hlClose(it){
-  if (!RV.cur.marksOpen || RV.cur.revealed) return;
+  if (!RV.cur.marksOpen || RV.cur.locked) return;
   RV.cur.marksOpen = false;
   PREP.mev.push({action:'close', phase: PREP.picked ? 'after_verdict' : 'before_verdict', ms: Math.round(performance.now() - PREP.cardAt)});
   byId('hlSlot').innerHTML = hlBtnHtml(it);
@@ -1314,7 +1317,7 @@ function hlListBind(box){
 /* 對照組：送出後在回饋之上顯示「安姐的留言」（外觀同受試者自己的留言卡，不顯示類別、無編輯／刪除） */
 function notesHtml(it){
   return '<div class="anotes"><div class="hlt">安姐的留言</div><div class="cmlist">' + it.notes.map(function(m){
-    return '<div class="cmitem"><div class="cmmeta">'+esc(prepSum(m.span))+'</div><div class="cmtxt">'+esc(m.text)+'</div></div>'; }).join('') + '</div></div>';
+    return '<div class="cmitem pend"><div class="cmmeta">'+esc(prepSum(m.span))+'</div><div class="cmtxt">'+esc(m.text)+'</div></div>'; }).join('') + '</div></div>';
 }
 
 function prepShow(){
@@ -1368,20 +1371,44 @@ function prepPick(v){
   byId('rvSubmit').onclick = prepSubmit;
   rvCheck();
 }
+/* 送出後：自動回到最上方，安姐的標註／留言一個一個出現；全部出現後才顯示回饋 */
+const REVEAL_FIRST_MS = 600, REVEAL_STEP_MS = 900;
+function prepReveal(it){
+  const box = byId('m-scaffold'), total = it.marks.length || it.notes.length;
+  window.scrollTo({top:0, behavior:'smooth'});
+  let k = 0;
+  function step(){
+    if (cur !== 'mid' || !RV.cur || !RV.cur.locked) return;
+    if (k >= total){ const fb = byId('prepFbBox'); if (fb) fb.classList.remove('pend'); return; }
+    RV.cur.revealN = k + 1;
+    const el = it.marks.length ? box.querySelectorAll('.hlrow')[k] : box.querySelectorAll('.anotes .cmitem')[k];
+    if (el){ el.classList.remove('pend'); el.classList.add('pop'); const hn = el.querySelector('.hln'); if (hn) hn.hidden = false; }
+    cmRefreshText();
+    box.querySelectorAll('mark.hl[data-mi="'+k+'"]').forEach(function(m){ m.classList.add('flash'); setTimeout(function(){ m.classList.remove('flash'); }, 600); });
+    k++;
+    setTimeout(step, REVEAL_STEP_MS);
+  }
+  setTimeout(step, REVEAL_FIRST_MS);
+}
 function prepSubmit(){
   const it = PREP.items[PREP.stage-1], n = PREP.items.length, v = PREP.picked;
   if (!v || cmActive().length < 1) return;
   const writeMs = Math.round(performance.now() - PREP.pickAt), tier = it.tiers[v];
-  RV.cur.locked = true; RV.cur.revealed = true; cmHide();
-  if (it.marks.length) hlOpen(it, true); else cmRefreshText();
-  byId('m-scaffold').querySelectorAll('.hln').forEach(function(el){ el.hidden = false; });
+  const wasOpen = !!RV.cur.marksOpen;
+  RV.cur.locked = true; RV.cur.revealN = 0; cmHide();
+  if (it.marks.length){
+    hlOpen(it, true);
+    if (!wasOpen) byId('m-scaffold').querySelectorAll('.hlrow').forEach(function(r){ r.classList.add('pend'); });
+    else byId('m-scaffold').querySelectorAll('.hlrow').forEach(function(r){ r.dataset.keep = '1'; });
+  } else cmRefreshText();
   byId('rvSub').querySelectorAll('button').forEach(function(b){ b.disabled = true; });
   byId('prepFoot').hidden = true;
   PREP.fbAt = performance.now();
-  byId('prepFb').innerHTML = (it.marks.length ? '' : notesHtml(it)) + '<div class="prepfb">'
+  byId('prepFb').innerHTML = (it.marks.length ? '' : notesHtml(it)) + '<div class="prepfb pend" id="prepFbBox">'
     + '<span class="ftier '+tier+'">'+TIER_TXT[tier]+'</span>'
     + '<p><b>'+esc(it.fb.head)+'</b> '+esc(it.fb.text)+'</p>'
     + '<div class="fnext"><button class="btn primary" id="prepNext">'+(PREP.stage === n ? '繼續' : '下一則')+'</button></div></div>';
+  prepReveal(it);
   byId('prepNext').onclick = function(){
     R.prep.items.push({key:it.key, shown_at:now(), verdict:v, tier:tier, rt_ms:PREP.rt, write_ms:writeMs,
       marks_opened: it.marks.length ? !!(PREP.open && PREP.open.opened) : null,
@@ -1399,9 +1426,9 @@ function prepSubmit(){
    前 6／後 6（褪除）：管理員編號第 3 碼 1／2 決定分半版本（R.half_version）。版本 1 前半＝說法 {1,3,5,7,9,11}，後半＝{2,4,6,8,10,12}；
    版本 2 對調。前後半各自內部隨機、分界固定；第 6 則送出後插入過場卡。鷹架組只有前 6 則有四句問句；對照組 12 則都沒有提示欄。
    理由改為「段落留言式」：選取貼文中的一段（標題／本文／發文者名稱）或點圖片、或按「貼文沒寫到的事」→ 小框寫理由（≥4 字）→ 選類別（可複選，至少 1 個）→ 加入。
-   每則 1–3 條。舊的「開放理由＋勾選考慮面向」已移除（欄位保留、填 null）。 */
+   每則至少 1 條、不設上限。舊的「開放理由＋勾選考慮面向」已移除（欄位保留、填 null）。 */
 const HALF_FIRST = {1:[1,3,5,7,9,11], 2:[2,4,6,8,10,12]};
-const HALF_N = 6, CM_MAX = 3, CM_MIN_CHARS = 4;
+const HALF_N = 6, CM_MAX = Infinity, CM_MIN_CHARS = 4;   /* 1203：不設條數上限，只要求至少 1 條 */
 const HALF_ERRORS = [];
 function halfOfClaim(v, c){ return HALF_FIRST[v].indexOf(c) >= 0 ? 1 : 2; }
 function halfVersion(){ return R.half_version === 2 ? 2 : 1; }
@@ -1507,11 +1534,11 @@ function cmHtml(text, field){
     .sort(function(a, b){ return a.c.start - b.c.start; })
     .filter(function(x, k, arr){ return k === 0 || x.c.start >= arr[k-1].c.end; });
   const hls = [];                                   /* 練習貼文的黃色標示（鷹架組）；完全比對 */
-  if (RV.prepIt && RV.cur && (RV.cur.marksOpen || RV.cur.revealed)) RV.prepIt.marks.forEach(function(m, mi){ if (m.where !== field) return; const i = text.indexOf(m.span); if (i >= 0) hls.push({s:i, e:i + m.span.length, mi:mi}); });
+  if (RV.prepIt && RV.cur && (RV.cur.marksOpen || (RV.cur.revealN || 0) > 0)) RV.prepIt.marks.forEach(function(m, mi){ if (!RV.cur.marksOpen && mi >= RV.cur.revealN) return; if (m.where !== field) return; const i = text.indexOf(m.span); if (i >= 0) hls.push({s:i, e:i + m.span.length, mi:mi}); });
   hls.sort(function(a, b){ return a.s - b.s; });
   const hl = hls.filter(function(x, k, arr){ return k === 0 || x.s >= arr[k-1].e; });
   const pns = [];                                   /* 送出後：安姐的留言對應段落，淺灰底線 */
-  if (RV.prepIt && RV.cur && RV.cur.revealed) RV.prepIt.notes.forEach(function(m){ if (m.where !== field) return; const i = text.indexOf(m.span); if (i >= 0) pns.push({s:i, e:i + m.span.length}); });
+  if (RV.prepIt && RV.cur) RV.prepIt.notes.forEach(function(m, ni){ if (ni >= (RV.cur.revealN || 0) || m.where !== field) return; const i = text.indexOf(m.span); if (i >= 0) pns.push({s:i, e:i + m.span.length}); });
   const bs = {0:1}; bs[text.length] = 1;
   notes.forEach(function(x){ bs[x.c.start] = 1; bs[x.c.end] = 1; }); hl.forEach(function(x){ bs[x.s] = 1; bs[x.e] = 1; }); pns.forEach(function(x){ bs[x.s] = 1; bs[x.e] = 1; });
   const pts = Object.keys(bs).map(Number).sort(function(a, b){ return a - b; });
@@ -1632,7 +1659,7 @@ function cmRefreshList(){
     row.querySelector('.cmedit').onclick = function(){ cmEdit(i); };
     row.querySelector('.cmdel').onclick = function(){ cmDelete(i); };
   });
-  byId('cmCount').textContent = '已寫 ' + act.length + ' / ' + CM_MAX + ' 條';
+  byId('cmCount').textContent = '已寫 ' + act.length + ' 條';
   byId('cmMissing').disabled = act.length >= CM_MAX;
 }
 function cmEdit(i){ const c = RV.cur.comments[i]; if (!c || c.removed) return; cmOpen({anchor:c.anchor, start:c.start, end:c.end, text_anchor:c.text_anchor}, i); }

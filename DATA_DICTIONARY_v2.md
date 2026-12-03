@@ -55,7 +55,7 @@
 ### review[] 每則欄位
 id, position, shown_at, first_click_ms（第一次點處置）, verdict_changes[{v,ms}]（處置切換）, verdict（最終處置）,
 half（1＝前 6 則、2＝後 6 則）, prompted（該則是否顯示四句問句：鷹架組前 6 則為 true，其餘 false）,
-comments[{anchor:title|body|poster|image|missing, start, end, text_anchor（被標的文字；missing／image 時 start、end、text_anchor 為 null）, reason_text（理由，至少 4 字）, categories（陣列，可複選，至少 1 個；沿用 v2「考慮面向」選項的 key，對照 basis_config）, created_ms（該則貼文出現起算）, edited, removed}]（段落留言式理由，兩組相同；每則 1–3 條；start／end 為該欄位原文的字元位置；刪除只把 removed 設 true）, comments_count（未刪除的條數）,
+comments[{anchor:title|body|poster|image|missing, start, end, text_anchor（被標的文字；missing／image 時 start、end、text_anchor 為 null）, reason_text（理由，至少 4 字）, categories（陣列，可複選，至少 1 個；沿用 v2「考慮面向」選項的 key，對照 basis_config）, created_ms（該則貼文出現起算）, edited, removed}]（段落留言式理由，兩組相同；每則至少 1 條、不設上限；start／end 為該欄位原文的字元位置；刪除只把 removed 設 true）, comments_count（未刪除的條數）,
 basis_order（類別選項在該則的顯示順序）, decision_ms（從顯示到送出）, aid_kind（ssr_tips＝該則有四句問句；其餘為 null）, aid_events[{key,action,ms}]（四句問句開合；沒有問句的則為空陣列）, aid_open_count, aid_opened_keys,
 （1202 起已不再收集，欄位保留、填 null，向下相容）open_reason, open_reason_len, open_first_key_ms, open_done_ms, basis, basis_n, basis_codes, basis_toggles,
 stage1_verdict, stage1_confidence, held（最終非放行）, changed（與第一輪不同；第一輪逾時為 null）,
