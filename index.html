@@ -1264,6 +1264,20 @@ function hlListHtml(it){
     return '<div class="hlrow" data-mi="'+i+'" tabindex="0"><div class="hls"><span class="hno">'+CIRC[i]+'</span>'+esc(prepSum(m.span))+'</div>'
       + '<div class="hlq">'+esc(m.q)+'</div><div class="hln" hidden>'+esc(m.hint)+'</div></div>'; }).join('') + '</div>';
 }
+function hlSlotHtml(it){
+  return '<div id="hlSlot"><button type="button" class="btn" id="hlOpen">看看安姐圈出來的地方（'+it.marks.length+' 處）</button></div>';
+}
+/* 點開（自選）或送出後強制顯示：畫出編號標示與清單 */
+function hlOpen(it, forced){
+  if (RV.cur.marksOpen) return;
+  RV.cur.marksOpen = true;
+  if (!forced){
+    PREP.open = {opened:true, phase: PREP.picked ? 'after_verdict' : 'before_verdict', ms: Math.round(performance.now() - PREP.cardAt)};
+  }
+  byId('hlSlot').innerHTML = hlListHtml(it);
+  cmRefreshText();
+  hlListBind(byId('m-scaffold'));
+}
 function hlListBind(box){
   box.querySelectorAll('.hlrow').forEach(function(row){
     function go(){
@@ -1299,16 +1313,16 @@ function prepShow(){
   const it = PREP.items[PREP.stage-1], p = it.post;
   PREP.picked = null; PREP.cardAt = performance.now();
   /* 練習直接用第二輪的段落留言工具：RV.cur／RV.post 指向練習貼文，RV.prepIt 帶標示（對照組無標示） */
-  RV.cur = { id:p.id, t0:performance.now(), basis_order: shuffled(BASIS.map(function(b){ return b.id; })), comments:[], locked:false };
+  RV.cur = { id:p.id, t0:performance.now(), basis_order: shuffled(BASIS.map(function(b){ return b.id; })), comments:[], locked:false, marksOpen:false };
   RV.post = p; RV.verdict = null; RV.box = null; RV.prepIt = it;
   cmHide();
   box.innerHTML = '<div class="prepcard queue">'
     + '<div class="qhead"><span>安姐的案例 '+PREP.stage+' / '+n+'</span></div>'
-    + (it.marks.length ? '<p class="hlintro">黃色是安姐圈出來的地方。先看看下面的問題，再決定怎麼處理。</p>' : '')
+    + (it.marks.length ? '<p class="hlintro">安姐在這則圈了幾個地方，想看的話可以點開；送出後一定會顯示。</p>' : '')
     + '<div class="ph">'+avHtml(p)+'<div class="pm"><div class="pn"><span class="pf" data-f="poster">'+cmHtml(p.poster.name, 'poster')+'</span></div><div class="ps">'+posterSub(p)+'</div></div></div>'
     + (DEV ? rtagsHtml(p, true) + pendingTag(p) : '')
     + '<div class="pb">'+(p.title ? '<b class="pf" data-f="title">'+cmHtml(p.title, 'title')+'</b>' : '')+'<span class="pf" data-f="body">'+cmHtml(p.body, 'body')+'</span></div>'
-    + (it.marks.length ? hlListHtml(it) : '')
+    + (it.marks.length ? hlSlotHtml(it) : '')
     + '<div class="decide"><div class="vbtns">'
     +   '<button class="vbtn pass" data-v="pass" aria-pressed="false">放行</button>'
     +   '<button class="vbtn warn" data-v="warn" aria-pressed="false">加註提醒後放行</button>'
@@ -1317,7 +1331,8 @@ function prepShow(){
     + '<div class="qfoot" id="prepFoot" hidden><span class="hint" id="rvHint"></span><button class="btn primary" id="rvSubmit" disabled>送出</button></div>'
     + '<div id="prepFb"></div></div></div>';
   box.querySelectorAll('.vbtn').forEach(function(b){ b.onclick = function(){ prepPick(b.dataset.v); }; });
-  if (it.marks.length) hlListBind(box);
+  PREP.open = null;
+  if (it.marks.length) byId('hlOpen').onclick = function(){ hlOpen(it, false); };
 }
 function prepPick(v){
   if (PREP.picked) return;
@@ -1334,7 +1349,8 @@ function prepSubmit(){
   const it = PREP.items[PREP.stage-1], n = PREP.items.length, v = PREP.picked;
   if (!v || cmActive().length < 1) return;
   const writeMs = Math.round(performance.now() - PREP.pickAt), tier = it.tiers[v];
-  RV.cur.locked = true; RV.cur.revealed = true; cmHide(); cmRefreshText();
+  RV.cur.locked = true; RV.cur.revealed = true; cmHide();
+  if (it.marks.length && !RV.cur.marksOpen) hlOpen(it, true); else cmRefreshText();
   byId('m-scaffold').querySelectorAll('.hln').forEach(function(el){ el.hidden = false; });
   byId('rvSub').querySelectorAll('button').forEach(function(b){ b.disabled = true; });
   byId('prepFoot').hidden = true;
@@ -1345,6 +1361,9 @@ function prepSubmit(){
     + '<div class="fnext"><button class="btn primary" id="prepNext">'+(PREP.stage === n ? '繼續' : '下一則')+'</button></div></div>';
   byId('prepNext').onclick = function(){
     R.prep.items.push({key:it.key, shown_at:now(), verdict:v, tier:tier, rt_ms:PREP.rt, write_ms:writeMs,
+      marks_opened: it.marks.length ? !!(PREP.open && PREP.open.opened) : null,
+      marks_open_phase: it.marks.length ? (PREP.open ? PREP.open.phase : null) : null,
+      marks_open_ms: it.marks.length ? (PREP.open ? PREP.open.ms : null) : null,
       comments:RV.cur.comments.map(function(c){ return Object.assign({}, c); }), comments_count:cmActive().length,
       read_ms:Math.round(performance.now() - PREP.fbAt)});
     save();
@@ -1464,7 +1483,7 @@ function cmHtml(text, field){
     .sort(function(a, b){ return a.c.start - b.c.start; })
     .filter(function(x, k, arr){ return k === 0 || x.c.start >= arr[k-1].c.end; });
   const hls = [];                                   /* 練習貼文的黃色標示（鷹架組）；完全比對 */
-  if (RV.prepIt) RV.prepIt.marks.forEach(function(m, mi){ if (m.where !== field) return; const i = text.indexOf(m.span); if (i >= 0) hls.push({s:i, e:i + m.span.length, mi:mi}); });
+  if (RV.prepIt && RV.cur && (RV.cur.marksOpen || RV.cur.revealed)) RV.prepIt.marks.forEach(function(m, mi){ if (m.where !== field) return; const i = text.indexOf(m.span); if (i >= 0) hls.push({s:i, e:i + m.span.length, mi:mi}); });
   hls.sort(function(a, b){ return a.s - b.s; });
   const hl = hls.filter(function(x, k, arr){ return k === 0 || x.s >= arr[k-1].e; });
   const pns = [];                                   /* 送出後：安姐的留言對應段落，淺灰底線 */

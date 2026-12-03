@@ -45,7 +45,7 @@
 | fast_time_limit_ms, fast_time_limits | 第一輪限時（毫秒、每則） | 第一輪 |
 | fast_order, review_order | 兩輪貼文呈現順序（post id） | 兩輪 |
 | fast[] | 第一輪每則：id, position, shown_at, limit_ms, verdict（pass/warn/back/timeout）, rt_ms, confidence, conf_ms, conf_adjust；重新整理時正在計時的那一則另有 reason:'reload'（verdict=timeout） | 第一輪 |
-| prep | 第二輪前練習：kind（inoc/rules）, order（鷹架組 inocA→inocC→inocB；對照組 ruleC→ruleB→ruleA）, items[{key, shown_at, verdict, tier, rt_ms（卡片出現→按下處置）, write_ms（按下處置→送出理由）, comments（練習寫的留言，格式同第二輪，只作操作檢核）, comments_count, read_ms（回饋出現→按下一則）}], intro_ms（影片頁停留時間，按「開始練習」時記）, video_variant（實際播放的影片版本：portrait 直式／landscape 橫式；進入影片頁時依視窗比例決定，寬≥高用橫式；除此之外不另記錄播放資料）, outro_ms | mid |
+| prep | 第二輪前練習：kind（inoc/rules）, order（鷹架組 inocA→inocC→inocB；對照組 ruleC→ruleB→ruleA）, items[{key, shown_at, verdict, tier, rt_ms（卡片出現→按下處置）, write_ms（按下處置→送出理由）, comments（練習寫的留言，格式同第二輪，只作操作檢核）, comments_count, marks_opened（鷹架組：送出前有沒有自己點開「安姐圈出來的地方」；對照組 null）, marks_open_phase（before_verdict 按處置前點開／after_verdict 按處置後、寫理由時點開／null 沒點開）, marks_open_ms（卡片出現→點開的毫秒；沒點開 null）, read_ms（回饋出現→按下一則）}], intro_ms（影片頁停留時間，按「開始練習」時記）, video_variant（實際播放的影片版本：portrait 直式／landscape 橫式；進入影片頁時依視窗比例決定，寬≥高用橫式；除此之外不另記錄播放資料）, outro_ms | mid |
 | review[] | 第二輪每則，欄位見下方 | 第二輪 |
 | community | `{released:[{id}]}` 第一輪放行紀錄（無數字） | 第一輪 |
 | basis_config | basis.js 勾選清單（id, label, code） | 常數 |
