@@ -190,6 +190,20 @@ mark.pn{background:none;color:inherit;text-decoration:underline;text-decoration-
 .hno{display:inline-block;min-width:1.3em;text-align:center;border-radius:50%;background:rgba(214,160,0,.85);color:#fff;font-size:.74rem;margin-right:.3rem}
 .hlq{font-weight:700;color:var(--ink)}
 .hln{color:var(--ink-2);border-top:1px dashed var(--line);margin-top:.2rem;padding-top:.3rem}
+/* 1203：安姐的標示／留言一次一則（泡泡貼在對應段落旁）；送出後畫面變暗、逐則強制看 */
+#annDim{position:fixed;inset:0;z-index:40;background:rgba(10,18,22,.5);animation:popin .25s ease-out}
+.prepcard.spot{position:relative;z-index:41}
+.annpop{position:absolute;z-index:45;width:min(380px,calc(100vw - 16px));background:var(--surface);border:1px solid var(--brand);border-radius:12px;box-shadow:0 12px 32px -10px rgba(0,0,0,.45);padding:.65rem .8rem .7rem;font-size:.88rem;animation:popin .3s ease-out}
+.annpop::before{content:"";position:absolute;top:-7px;left:var(--ax,22px);width:12px;height:12px;background:var(--surface);border-left:1px solid var(--brand);border-top:1px solid var(--brand);transform:rotate(45deg)}
+.annpop.up::before{top:auto;bottom:-7px;transform:rotate(225deg)}
+.aph{display:flex;align-items:center;gap:.4rem;font-size:.78rem;color:var(--ink-2);margin-bottom:.3rem}
+.apav{width:22px;height:22px;border-radius:50%;background:var(--brand);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:700}
+.apq{font-weight:700;color:var(--ink);margin:.1rem 0 .2rem}
+.apt{color:var(--ink)}
+.apf{display:flex;justify-content:flex-end;gap:.5rem;margin-top:.55rem}
+.apf .btn{font-size:.8rem;padding:.25rem .8rem}
+.apf .btn[disabled]{opacity:.45;cursor:default}
+.hlmore{display:flex;gap:.5rem;align-items:center;margin:.1rem 0 .4rem}
 #hlTip{position:fixed;z-index:60;max-width:min(280px,calc(100vw - 16px));background:var(--ink);color:var(--surface);border-radius:8px;padding:.5rem .7rem;font-size:.8rem;line-height:1.55;box-shadow:var(--shadow);pointer-events:none}
 #hlTip[hidden]{display:none}
 #hlTip b{display:block;font-weight:700;margin-bottom:.15rem}
@@ -1269,41 +1283,81 @@ function renderVideoPage(box){
 }
 
 /* ---------- 練習貼文的標示（鷹架組） ---------- */
-/* 鷹架組：貼文下方常顯「安姐圈出來的地方」清單（摘要＋問句）；送出後每列展開安姐的留言（hint）。點列 → 貼文中對應標示閃一下 */
+/* 鷹架組：安姐圈出來的地方，一次一處（1203）
+   送出前：自選點開，泡泡貼在該段旁顯示問句，「下一處」才看下一個；已看過的留在下方清單。
+   送出後：畫面變暗，安姐的留言逐則彈出（1.5 秒後才能按下一則），全部看完才出現回饋。對照組的安姐留言同樣逐則彈出。 */
 const CIRC = ['①','②','③','④'];
+const ANN_MIN_MS = 1500;
 function prepSum(s){ return '「' + (s.length > 18 ? s.slice(0, 18) + '…' : s) + '」'; }
-function hlListHtml(it, canClose){
+function annItems(it){
+  return it.marks.length ? it.marks.map(function(m){ return {where:m.where, span:m.span, q:m.q, text:m.hint}; })
+                         : it.notes.map(function(m){ return {where:m.where, span:m.span, q:null, text:m.text}; });
+}
+function annLabel(a){ return a.where === 'missing' ? '貼文沒寫到的事' : prepSum(a.span); }
+/* 清單：只列出前 n 處；showHint＝送出後（列內顯示安姐的留言） */
+function hlListHtml(it, n, canClose){
+  const N = it.marks.length;
   return '<div class="hllist"><div class="hlhead"><div class="hlt">安姐圈出來的地方</div>'
     + (canClose ? '<button type="button" class="btn hltog" id="hlClose">收合</button>' : '') + '</div>' + it.marks.map(function(m, i){
-    return '<div class="hlrow" data-mi="'+i+'" tabindex="0"><div class="hls"><span class="hno">'+CIRC[i]+'</span>'+(m.where === 'missing' ? '貼文沒寫到的事' : esc(prepSum(m.span)))+'</div>'
-      + '<div class="hlq">'+esc(m.q)+'</div><div class="hln" hidden>'+esc(m.hint)+'</div></div>'; }).join('') + '</div>';
+    if (i >= n) return '';
+    return '<div class="hlrow" data-mi="'+i+'" tabindex="0"><div class="hls"><span class="hno">'+CIRC[i]+'</span>'+esc(annLabel(m))+'</div>'
+      + '<div class="hlq">'+esc(m.q)+'</div><div class="hln" hidden>'+esc(m.hint)+'</div></div>'; }).join('')
+    + (canClose && n < N && !byId('annPop') ? '<div class="hlmore"><button type="button" class="btn" id="hlMore">看下一處（'+(n+1)+' / '+N+'）</button></div>' : '')
+    + '</div>';
 }
 function hlBtnHtml(it){
-  return '<p class="hlintro">安姐在這則圈了幾個地方，想看的話可以點開。</p><button type="button" class="btn" id="hlOpen">'+(PREP.open ? '再看一次' : '看看')+'安姐圈出來的地方（'+it.marks.length+' 處）</button>';
+  const N = it.marks.length, k = (RV.cur && RV.cur.marksN) || 0;
+  const label = k === 0 ? '看看安姐圈出來的地方（'+N+' 處）' : (k < N ? '繼續看安姐圈出來的地方（'+k+' / '+N+'）' : '再看一次安姐圈出來的地方');
+  return '<p class="hlintro">安姐在這則圈了幾個地方，想看的話可以點開。</p><button type="button" class="btn" id="hlOpen">'+label+'</button>';
 }
 function hlSlotHtml(it){ return '<div id="hlSlot">'+hlBtnHtml(it)+'</div>'; }
-/* 點開（自選）或送出後強制顯示：畫出編號標示與清單 */
-/* 送出前可以自由點開／收合（每次都記入 PREP.mev）；送出後強制展開、不再提供收合 */
-function hlOpen(it, forced){
-  const ms = Math.round(performance.now() - PREP.cardAt);
-  if (!forced){
-    if (RV.cur.marksOpen) return;
-    if (!PREP.open) PREP.open = {opened:true, phase: PREP.picked ? 'after_verdict' : 'before_verdict', ms: ms};
-    PREP.mev.push({action:'open', phase: PREP.picked ? 'after_verdict' : 'before_verdict', ms: ms});
-  }
-  if (!forced) RV.cur.marksOpen = true;
-  byId('hlSlot').innerHTML = hlListHtml(it, !forced);
+function annLog(action){
+  PREP.mev.push({action:action, n:RV.cur.marksN || 0, phase: PREP.picked ? 'after_verdict' : 'before_verdict', ms: Math.round(performance.now() - PREP.cardAt)});
+}
+/* 送出前：畫出清單（已看過的）並綁定 */
+function hlRender(it){
+  byId('hlSlot').innerHTML = hlListHtml(it, RV.cur.marksN, true);
   cmRefreshText();
   hlListBind(byId('m-scaffold'));
-  if (!forced) byId('hlClose').onclick = function(){ hlClose(it); };
+  byId('hlClose').onclick = function(){ hlClose(it); };
+  const more = byId('hlMore'); if (more) more.onclick = function(){ hlNext(it); };
+}
+function hlOpen(it){
+  if (RV.cur.locked || RV.cur.marksOpen) return;
+  RV.cur.marksOpen = true;
+  if (!PREP.open) PREP.open = {opened:true, phase: PREP.picked ? 'after_verdict' : 'before_verdict', ms: Math.round(performance.now() - PREP.cardAt)};
+  annLog('open');
+  if (!RV.cur.marksN) hlNext(it); else hlRender(it);
+}
+/* 看下一處：數量 +1，泡泡貼在那一處 */
+function hlNext(it){
+  const N = it.marks.length;
+  if (RV.cur.locked || RV.cur.marksN >= N) return;
+  RV.cur.marksN++;
+  RV.cur.marksMax = Math.max(RV.cur.marksMax || 0, RV.cur.marksN);
+  annLog('next');
+  const k = RV.cur.marksN - 1;
+  annPopClose();
+  hlRender(it);
+  const a = annItems(it)[k];
+  annPopShow(k, a, {
+    showText:false, total:N,
+    buttons: (RV.cur.marksN < N
+      ? [{id:'apStop', txt:'先不看了', cls:'btn'}, {id:'apNext', txt:'下一處（'+(RV.cur.marksN+1)+' / '+N+'）', cls:'btn primary'}]
+      : [{id:'apStop', txt:'看完了', cls:'btn primary'}])
+  });
+  const hm = byId('hlMore'); if (hm) hm.parentNode.remove();
+  const stop = byId('apStop'); if (stop) stop.onclick = function(){ annLog('stop'); annPopClose(); hlRender(it); };
+  const nx = byId('apNext'); if (nx) nx.onclick = function(){ hlNext(it); };
 }
 function hlClose(it){
   if (!RV.cur.marksOpen || RV.cur.locked) return;
   RV.cur.marksOpen = false;
-  PREP.mev.push({action:'close', phase: PREP.picked ? 'after_verdict' : 'before_verdict', ms: Math.round(performance.now() - PREP.cardAt)});
+  annLog('close');
+  annPopClose();
   byId('hlSlot').innerHTML = hlBtnHtml(it);
   cmRefreshText();
-  byId('hlOpen').onclick = function(){ hlOpen(it, false); };
+  byId('hlOpen').onclick = function(){ hlOpen(it); };
 }
 function hlListBind(box){
   box.querySelectorAll('.hlrow').forEach(function(row){
@@ -1314,14 +1368,55 @@ function hlListBind(box){
     row.addEventListener('keydown', function(e){ if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); go(); } });
   });
 }
+/* 泡泡：貼在第 k 則對應的段落下方（放不下就放上方）；「貼文沒寫到的事」貼在貼文本文下方 */
+function annAnchor(k, a){
+  const box = byId('m-scaffold');
+  if (a.where !== 'missing'){
+    const els = box.querySelectorAll('mark.hl[data-mi="'+k+'"], mark.pn[data-ni="'+k+'"]');
+    if (els.length) return els[els.length - 1];
+  }
+  return box.querySelector('.pb') || box;
+}
+function annPopShow(k, a, opt){
+  annPopClose();
+  const anchor = annAnchor(k, a);
+  const pop = document.createElement('div');
+  pop.id = 'annPop'; pop.className = 'annpop'; pop.setAttribute('role', 'dialog');
+  pop.innerHTML = '<div class="aph"><span class="apav">安</span><b>安姐</b><span>'+(opt.total > 1 ? CIRC[k]+' ' : '')+esc(annLabel(a))+'</span></div>'
+    + (a.q ? '<div class="apq">'+esc(a.q)+'</div>' : '')
+    + (opt.showText ? '<div class="apt">'+esc(a.text)+'</div>' : '')
+    + '<div class="apf">'+opt.buttons.map(function(b){ return '<button type="button" class="'+b.cls+'" id="'+b.id+'"'+(b.disabled ? ' disabled' : '')+'>'+b.txt+'</button>'; }).join('')+'</div>';
+  document.body.appendChild(pop);
+  anchor.scrollIntoView({block:'center', behavior:'smooth'});
+  pop._anchor = anchor; annPopPlace();
+  if (a.where !== 'missing') box_flash(k);
+}
+function box_flash(k){
+  byId('m-scaffold').querySelectorAll('mark.hl[data-mi="'+k+'"]').forEach(function(m){ m.classList.add('flash'); setTimeout(function(){ m.classList.remove('flash'); }, 700); });
+}
+function annPopPlace(){
+  const pop = byId('annPop'); if (!pop || !pop._anchor) return;
+  const r = pop._anchor.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+  const vw = document.documentElement.clientWidth;
+  let left = Math.min(Math.max(r.left + window.scrollX, 8), window.scrollX + vw - w - 8);
+  let top = r.bottom + window.scrollY + 10, up = false;
+  if (pop._anchor.classList.contains('pb')){ top = r.bottom + window.scrollY + 10; }
+  else if (r.bottom + h + 20 > window.innerHeight && r.top - h - 20 > 0){ top = r.top + window.scrollY - h - 10; up = true; }
+  pop.style.left = left + 'px'; pop.style.top = top + 'px';
+  pop.classList.toggle('up', up);
+  pop.style.setProperty('--ax', Math.min(Math.max(r.left + window.scrollX - left + 10, 14), w - 26) + 'px');
+}
+window.addEventListener('resize', annPopPlace);
+function annPopClose(){ const p = byId('annPop'); if (p) p.remove(); }
 /* 對照組：送出後在回饋之上顯示「安姐的留言」（外觀同受試者自己的留言卡，不顯示類別、無編輯／刪除） */
 function notesHtml(it){
   return '<div class="anotes"><div class="hlt">安姐的留言</div><div class="cmlist">' + it.notes.map(function(m){
-    return '<div class="cmitem pend"><div class="cmmeta">'+esc(prepSum(m.span))+'</div><div class="cmtxt">'+esc(m.text)+'</div></div>'; }).join('') + '</div></div>';
+    return '<div class="cmitem pend"><div class="cmmeta">'+esc(annLabel(m))+'</div><div class="cmtxt">'+esc(m.text)+'</div></div>'; }).join('') + '</div></div>';
 }
 
 function prepShow(){
   const box = byId('m-scaffold'), t = GROUP === 'treatment', n = PREP.items.length;
+  annPopClose(); { const d = byId('annDim'); if (d) d.remove(); }
   window.scrollTo({top:0});
   const tip = byId('hlTip'); if (tip) tip.hidden = true;
   if (PREP.stage === 0){
@@ -1340,7 +1435,7 @@ function prepShow(){
   const it = PREP.items[PREP.stage-1], p = it.post;
   PREP.picked = null; PREP.cardAt = performance.now();
   /* 練習直接用第二輪的段落留言工具：RV.cur／RV.post 指向練習貼文，RV.prepIt 帶標示（對照組無標示） */
-  RV.cur = { id:p.id, t0:performance.now(), basis_order: shuffled(BASIS.map(function(b){ return b.id; })), comments:[], locked:false, marksOpen:false };
+  RV.cur = { id:p.id, t0:performance.now(), basis_order: shuffled(BASIS.map(function(b){ return b.id; })), comments:[], locked:false, marksOpen:false, marksN:0, marksMax:0 };
   RV.post = p; RV.verdict = null; RV.box = null; RV.prepIt = it;
   cmHide();
   box.innerHTML = '<div class="prepcard queue">'
@@ -1360,7 +1455,7 @@ function prepShow(){
   PREP.open = null; PREP.mev = []; PREP.aev = [];
   /* 1203：鷹架組練習也有四個問句（同正式前 6 則），點開說明記入 aid_events */
   if (it.marks.length) aidBind(box, function(k, action){ PREP.aev.push({key:k, action:action, ms:Math.round(performance.now() - PREP.cardAt)}); });
-  if (it.marks.length){ byId('hlSlot').innerHTML = hlBtnHtml(it); byId('hlOpen').onclick = function(){ hlOpen(it, false); }; }
+  if (it.marks.length){ byId('hlSlot').innerHTML = hlBtnHtml(it); byId('hlOpen').onclick = function(){ hlOpen(it); }; }
 }
 function prepPick(v){
   if (PREP.picked) return;
@@ -1373,36 +1468,44 @@ function prepPick(v){
   byId('rvSubmit').onclick = prepSubmit;
   rvCheck();
 }
-/* 送出後：自動回到最上方，安姐的標註／留言一個一個出現；全部出現後才顯示回饋 */
-const REVEAL_FIRST_MS = 600, REVEAL_STEP_MS = 900;
+/* 送出後：畫面變暗，安姐的留言一則一則彈出；每則 1.5 秒後才能按下一則；全部看完才出現回饋 */
 function prepReveal(it){
-  const box = byId('m-scaffold'), total = it.marks.length || it.notes.length;
-  window.scrollTo({top:0, behavior:'smooth'});
-  let k = 0;
-  function step(){
+  const box = byId('m-scaffold'), items = annItems(it), total = items.length;
+  const dim = document.createElement('div'); dim.id = 'annDim'; document.body.appendChild(dim);
+  box.querySelector('.prepcard').classList.add('spot');
+  PREP.annSeen = [];
+  function step(k){
     if (cur !== 'mid' || !RV.cur || !RV.cur.locked) return;
-    if (k >= total){ const fb = byId('prepFbBox'); if (fb) fb.classList.remove('pend'); return; }
+    if (k >= total){
+      annPopClose(); const d = byId('annDim'); if (d) d.remove();
+      box.querySelector('.prepcard').classList.remove('spot');
+      const fb = byId('prepFbBox'); if (fb){ fb.classList.remove('pend'); fb.classList.add('pop'); fb.scrollIntoView({block:'center', behavior:'smooth'}); }
+      return;
+    }
     RV.cur.revealN = k + 1;
-    const el = it.marks.length ? box.querySelectorAll('.hlrow')[k] : box.querySelectorAll('.anotes .cmitem')[k];
-    if (el){ el.classList.remove('pend'); el.classList.add('pop'); const hn = el.querySelector('.hln'); if (hn) hn.hidden = false; }
     cmRefreshText();
-    box.querySelectorAll('mark.hl[data-mi="'+k+'"]').forEach(function(m){ m.classList.add('flash'); setTimeout(function(){ m.classList.remove('flash'); }, 600); });
-    k++;
-    setTimeout(step, REVEAL_STEP_MS);
+    const el = it.marks.length ? box.querySelectorAll('.hlrow')[k] : box.querySelectorAll('.anotes .cmitem')[k];
+    if (el){ el.classList.remove('pend'); const hn = el.querySelector('.hln'); if (hn) hn.hidden = false; }
+    const shownAt = performance.now();
+    annPopShow(k, items[k], {showText:true, total:total,
+      buttons:[{id:'apNext', txt:(k + 1 < total ? '下一則（'+(k + 2)+' / '+total+'）' : '看完了'), cls:'btn primary', disabled:true}]});
+    setTimeout(function(){ const b = byId('apNext'); if (b) b.disabled = false; }, ANN_MIN_MS);
+    byId('apNext').onclick = function(){ PREP.annSeen.push(Math.round(performance.now() - shownAt)); step(k + 1); };
   }
-  setTimeout(step, REVEAL_FIRST_MS);
+  setTimeout(function(){ step(0); }, 300);
 }
 function prepSubmit(){
   const it = PREP.items[PREP.stage-1], n = PREP.items.length, v = PREP.picked;
   if (!v || cmActive().length < 1) return;
   const writeMs = Math.round(performance.now() - PREP.pickAt), tier = it.tiers[v];
-  const wasOpen = !!RV.cur.marksOpen;
-  RV.cur.locked = true; RV.cur.revealN = 0; cmHide();
+  annPopClose();
+  RV.cur.locked = true; RV.cur.revealN = 0; RV.cur.marksOpen = false; cmHide();
   if (it.marks.length){
-    hlOpen(it, true);
-    if (!wasOpen) byId('m-scaffold').querySelectorAll('.hlrow').forEach(function(r){ r.classList.add('pend'); });
-    else byId('m-scaffold').querySelectorAll('.hlrow').forEach(function(r){ r.dataset.keep = '1'; });
-  } else cmRefreshText();
+    byId('hlSlot').innerHTML = hlListHtml(it, it.marks.length, false);
+    byId('m-scaffold').querySelectorAll('.hlrow').forEach(function(r){ r.classList.add('pend'); });
+    hlListBind(byId('m-scaffold'));
+  }
+  cmRefreshText();
   byId('rvSub').querySelectorAll('button').forEach(function(b){ b.disabled = true; });
   byId('prepFoot').hidden = true;
   PREP.fbAt = performance.now();
@@ -1417,6 +1520,8 @@ function prepSubmit(){
       marks_open_phase: it.marks.length ? (PREP.open ? PREP.open.phase : null) : null,
       marks_open_ms: it.marks.length ? (PREP.open ? PREP.open.ms : null) : null,
       marks_events: it.marks.length ? PREP.mev.slice() : null,
+      marks_viewed: it.marks.length ? (RV.cur.marksMax || 0) : null,
+      notes_dwell_ms: (PREP.annSeen || []).slice(),
       aid_events: it.marks.length ? PREP.aev.slice() : null,
       comments:RV.cur.comments.map(function(c){ return Object.assign({}, c); }), comments_count:cmActive().length,
       read_ms:Math.round(performance.now() - PREP.fbAt)});
@@ -1537,11 +1642,12 @@ function cmHtml(text, field){
     .sort(function(a, b){ return a.c.start - b.c.start; })
     .filter(function(x, k, arr){ return k === 0 || x.c.start >= arr[k-1].c.end; });
   const hls = [];                                   /* 練習貼文的黃色標示（鷹架組）；完全比對 */
-  if (RV.prepIt && RV.cur && (RV.cur.marksOpen || (RV.cur.revealN || 0) > 0)) RV.prepIt.marks.forEach(function(m, mi){ if (!RV.cur.marksOpen && mi >= RV.cur.revealN) return; if (m.where !== field) return; const i = text.indexOf(m.span); if (i >= 0) hls.push({s:i, e:i + m.span.length, mi:mi}); });
+  const vis = (RV.prepIt && RV.cur) ? (RV.cur.locked ? (RV.cur.revealN || 0) : (RV.cur.marksOpen ? (RV.cur.marksN || 0) : 0)) : 0;
+  if (vis > 0) RV.prepIt.marks.forEach(function(m, mi){ if (mi >= vis) return; if (m.where !== field) return; const i = text.indexOf(m.span); if (i >= 0) hls.push({s:i, e:i + m.span.length, mi:mi}); });
   hls.sort(function(a, b){ return a.s - b.s; });
   const hl = hls.filter(function(x, k, arr){ return k === 0 || x.s >= arr[k-1].e; });
   const pns = [];                                   /* 送出後：安姐的留言對應段落，淺灰底線 */
-  if (RV.prepIt && RV.cur) RV.prepIt.notes.forEach(function(m, ni){ if (ni >= (RV.cur.revealN || 0) || m.where !== field) return; const i = text.indexOf(m.span); if (i >= 0) pns.push({s:i, e:i + m.span.length}); });
+  if (RV.prepIt && RV.cur) RV.prepIt.notes.forEach(function(m, ni){ if (ni >= (RV.cur.revealN || 0) || m.where !== field) return; if (!m.span) return; const i = text.indexOf(m.span); if (i >= 0) pns.push({s:i, e:i + m.span.length, ni:ni}); });
   const bs = {0:1}; bs[text.length] = 1;
   notes.forEach(function(x){ bs[x.c.start] = 1; bs[x.c.end] = 1; }); hl.forEach(function(x){ bs[x.s] = 1; bs[x.e] = 1; }); pns.forEach(function(x){ bs[x.s] = 1; bs[x.e] = 1; });
   const pts = Object.keys(bs).map(Number).sort(function(a, b){ return a - b; });
@@ -1553,7 +1659,7 @@ function cmHtml(text, field){
     const h = hl.filter(function(x){ return x.s <= a && b <= x.e; })[0];
     const g = pns.filter(function(x){ return x.s <= a && b <= x.e; })[0];
     if (n) seg = '<mark class="note" data-n="'+n.i+'">' + seg + '</mark>';
-    if (g) seg = '<mark class="pn">' + seg + '</mark>';
+    if (g) seg = '<mark class="pn" data-ni="'+g.ni+'">' + seg + '</mark>';
     if (h){ const no = seen[h.mi] ? '' : ' data-no="'+CIRC[h.mi]+'"'; seen[h.mi] = 1; seg = '<mark class="hl" data-mi="'+h.mi+'"'+no+'>' + seg + '</mark>'; }
     out += seg;
   }
