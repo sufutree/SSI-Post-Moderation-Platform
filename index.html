@@ -174,7 +174,11 @@ mark.hl{background:rgba(250,214,60,.42);color:inherit;border-radius:3px;padding:
 mark.hl.flash{background:rgba(240,170,0,.85)}
 mark.hl[data-no]::before{content:attr(data-no);display:inline-block;font-size:.72em;line-height:1.35em;min-width:1.35em;text-align:center;border-radius:50%;background:rgba(214,160,0,.85);color:#fff;margin-right:.2em;vertical-align:.08em}
 mark.pn{background:none;color:inherit;text-decoration:underline;text-decoration-color:#a8a8a8;text-underline-offset:3px;text-decoration-thickness:2px}
-.hlintro{font-size:.85rem;color:var(--ink-2);margin:.2rem 0 .6rem}
+.hlintro{font-size:.85rem;color:var(--ink-2);margin:.2rem 0 .4rem}
+#hlSlot{padding:0 1rem}
+#hlSlot>#hlOpen{margin:.1rem 0 .7rem}
+.hlhead{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+.hltog{font-size:.78rem;padding:.2rem .7rem}
 .hllist,.anotes{display:grid;gap:.4rem;margin:.7rem 0}
 .hlt{font-size:.8rem;font-weight:600;color:var(--ink-2)}
 .hlrow{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:.45rem .6rem;display:grid;gap:.15rem;cursor:pointer;font-size:.84rem}
@@ -1136,6 +1140,12 @@ const RULEP = [
 ];
 INOC.forEach(function(it){ it.notes = it.marks.map(function(m){ return {where:m.where, span:m.span, text:m.hint}; }); });
 /* 檢查：標示的 span 必須在對應文字中找得到、問句必須和第二輪問句一字不差；不符就在 console 報錯（並記在 PREP_ERRORS，dev 時顯示在資訊列下方） */
+/* 標示的編號依在貼文中出現的位置排序（發文者 → 標題 → 本文，同欄位依字元位置），讓 ①②③ 由上而下、由左而右 */
+INOC.forEach(function(it){
+  const ord = {poster:0, title:1, body:2}, p = it.post;
+  function pos(m){ const src = m.where === 'poster' ? p.poster.name : (m.where === 'title' ? (p.title || '') : p.body); const i = src.indexOf(m.span); return i < 0 ? 1e9 : i; }
+  it.marks.sort(function(x, y){ return (ord[x.where] - ord[y.where]) || (pos(x) - pos(y)); });
+});
 const PREP_ERRORS = [];
 (function checkPrepText(){
   const qs = TIPS.map(function(a){ return a.q; });
@@ -1259,24 +1269,38 @@ function renderVideoPage(box){
 /* 鷹架組：貼文下方常顯「安姐圈出來的地方」清單（摘要＋問句）；送出後每列展開安姐的留言（hint）。點列 → 貼文中對應標示閃一下 */
 const CIRC = ['①','②','③','④'];
 function prepSum(s){ return '「' + (s.length > 18 ? s.slice(0, 18) + '…' : s) + '」'; }
-function hlListHtml(it){
-  return '<div class="hllist"><div class="hlt">安姐圈出來的地方</div>' + it.marks.map(function(m, i){
+function hlListHtml(it, canClose){
+  return '<div class="hllist"><div class="hlhead"><div class="hlt">安姐圈出來的地方</div>'
+    + (canClose ? '<button type="button" class="btn hltog" id="hlClose">收合</button>' : '') + '</div>' + it.marks.map(function(m, i){
     return '<div class="hlrow" data-mi="'+i+'" tabindex="0"><div class="hls"><span class="hno">'+CIRC[i]+'</span>'+esc(prepSum(m.span))+'</div>'
       + '<div class="hlq">'+esc(m.q)+'</div><div class="hln" hidden>'+esc(m.hint)+'</div></div>'; }).join('') + '</div>';
 }
-function hlSlotHtml(it){
-  return '<div id="hlSlot"><button type="button" class="btn" id="hlOpen">看看安姐圈出來的地方（'+it.marks.length+' 處）</button></div>';
+function hlBtnHtml(it){
+  return '<p class="hlintro">安姐在這則圈了幾個地方，想看的話可以點開。</p><button type="button" class="btn" id="hlOpen">'+(PREP.open ? '再看一次' : '看看')+'安姐圈出來的地方（'+it.marks.length+' 處）</button>';
 }
+function hlSlotHtml(it){ return '<div id="hlSlot">'+hlBtnHtml(it)+'</div>'; }
 /* 點開（自選）或送出後強制顯示：畫出編號標示與清單 */
+/* 送出前可以自由點開／收合（每次都記入 PREP.mev）；送出後強制展開、不再提供收合 */
 function hlOpen(it, forced){
-  if (RV.cur.marksOpen) return;
-  RV.cur.marksOpen = true;
+  const ms = Math.round(performance.now() - PREP.cardAt);
   if (!forced){
-    PREP.open = {opened:true, phase: PREP.picked ? 'after_verdict' : 'before_verdict', ms: Math.round(performance.now() - PREP.cardAt)};
+    if (RV.cur.marksOpen) return;
+    if (!PREP.open) PREP.open = {opened:true, phase: PREP.picked ? 'after_verdict' : 'before_verdict', ms: ms};
+    PREP.mev.push({action:'open', phase: PREP.picked ? 'after_verdict' : 'before_verdict', ms: ms});
   }
-  byId('hlSlot').innerHTML = hlListHtml(it);
+  RV.cur.marksOpen = true;
+  byId('hlSlot').innerHTML = hlListHtml(it, !forced);
   cmRefreshText();
   hlListBind(byId('m-scaffold'));
+  if (!forced) byId('hlClose').onclick = function(){ hlClose(it); };
+}
+function hlClose(it){
+  if (!RV.cur.marksOpen || RV.cur.revealed) return;
+  RV.cur.marksOpen = false;
+  PREP.mev.push({action:'close', phase: PREP.picked ? 'after_verdict' : 'before_verdict', ms: Math.round(performance.now() - PREP.cardAt)});
+  byId('hlSlot').innerHTML = hlBtnHtml(it);
+  cmRefreshText();
+  byId('hlOpen').onclick = function(){ hlOpen(it, false); };
 }
 function hlListBind(box){
   box.querySelectorAll('.hlrow').forEach(function(row){
@@ -1318,7 +1342,6 @@ function prepShow(){
   cmHide();
   box.innerHTML = '<div class="prepcard queue">'
     + '<div class="qhead"><span>安姐的案例 '+PREP.stage+' / '+n+'</span></div>'
-    + (it.marks.length ? '<p class="hlintro">安姐在這則圈了幾個地方，想看的話可以點開；送出後一定會顯示。</p>' : '')
     + '<div class="ph">'+avHtml(p)+'<div class="pm"><div class="pn"><span class="pf" data-f="poster">'+cmHtml(p.poster.name, 'poster')+'</span></div><div class="ps">'+posterSub(p)+'</div></div></div>'
     + (DEV ? rtagsHtml(p, true) + pendingTag(p) : '')
     + '<div class="pb">'+(p.title ? '<b class="pf" data-f="title">'+cmHtml(p.title, 'title')+'</b>' : '')+'<span class="pf" data-f="body">'+cmHtml(p.body, 'body')+'</span></div>'
@@ -1331,8 +1354,8 @@ function prepShow(){
     + '<div class="qfoot" id="prepFoot" hidden><span class="hint" id="rvHint"></span><button class="btn primary" id="rvSubmit" disabled>送出</button></div>'
     + '<div id="prepFb"></div></div></div>';
   box.querySelectorAll('.vbtn').forEach(function(b){ b.onclick = function(){ prepPick(b.dataset.v); }; });
-  PREP.open = null;
-  if (it.marks.length) byId('hlOpen').onclick = function(){ hlOpen(it, false); };
+  PREP.open = null; PREP.mev = [];
+  if (it.marks.length){ byId('hlSlot').innerHTML = hlBtnHtml(it); byId('hlOpen').onclick = function(){ hlOpen(it, false); }; }
 }
 function prepPick(v){
   if (PREP.picked) return;
@@ -1350,7 +1373,7 @@ function prepSubmit(){
   if (!v || cmActive().length < 1) return;
   const writeMs = Math.round(performance.now() - PREP.pickAt), tier = it.tiers[v];
   RV.cur.locked = true; RV.cur.revealed = true; cmHide();
-  if (it.marks.length && !RV.cur.marksOpen) hlOpen(it, true); else cmRefreshText();
+  if (it.marks.length) hlOpen(it, true); else cmRefreshText();
   byId('m-scaffold').querySelectorAll('.hln').forEach(function(el){ el.hidden = false; });
   byId('rvSub').querySelectorAll('button').forEach(function(b){ b.disabled = true; });
   byId('prepFoot').hidden = true;
@@ -1364,6 +1387,7 @@ function prepSubmit(){
       marks_opened: it.marks.length ? !!(PREP.open && PREP.open.opened) : null,
       marks_open_phase: it.marks.length ? (PREP.open ? PREP.open.phase : null) : null,
       marks_open_ms: it.marks.length ? (PREP.open ? PREP.open.ms : null) : null,
+      marks_events: it.marks.length ? PREP.mev.slice() : null,
       comments:RV.cur.comments.map(function(c){ return Object.assign({}, c); }), comments_count:cmActive().length,
       read_ms:Math.round(performance.now() - PREP.fbAt)});
     save();
