@@ -1083,7 +1083,9 @@ const VREC = VNAME;
 /* 影片頁：檔案不存在時顯示佔位（dev 有「模擬播完」）。影片已燒字幕，平台不另做字幕，也不另記錄播放資料 */
 const PREP_VIDEO = {
   treatment: {portrait:'videos/prep_scaffold_portrait.mp4', landscape:'videos/prep_scaffold_landscape.mp4'},
-  control:   {portrait:'videos/prep_control_portrait.mp4',   landscape:'videos/prep_control_landscape.mp4'}
+  control:   {portrait:'videos/prep_control_portrait.mp4',   landscape:'videos/prep_control_landscape.mp4'},
+  /* 1203：工具教學（S10–S13）獨立成第二支影片，兩組共用；播完主影片後接著播 */
+  tool:      {portrait:'videos/prep_tool_portrait.mp4',      landscape:'videos/prep_tool_landscape.mp4'}
 };
 /* 結語卡。開場卡已移除（內容改由影片呈現）；鷹架組結語卡沿用第 12 段，對照組改寫（第二輪不再顯示版規） */
 const PREP_CARDS = {
@@ -1230,18 +1232,19 @@ function renderPrep(){
   const t = GROUP === 'treatment';
   byId('midPanel').hidden = true;
   PREP.items = prepItems(); PREP.stage = 0; PREP.picked = null; PREP.stageAt = performance.now();
-  R.prep = { kind: t ? 'inoc' : 'rules', order: PREP.items.map(function(it){ return it.key; }), items: [], intro_ms: null, outro_ms: null, video_variant: null };
+  R.prep = { kind: t ? 'inoc' : 'rules', order: PREP.items.map(function(it){ return it.key; }), items: [], intro_ms: null, tool_ms: null, outro_ms: null, video_variant: null };
   prepShow();
 }
 
 /* ---------- 影片頁 ---------- */
 /* 暫時用的影片：先開放拉進度（測試用）。正式影片定案後改成 false，就恢復不能快轉、不能跳過 */
 const VIDEO_ALLOW_SEEK = true;
-function renderVideoPage(box){
-  const t = GROUP === 'treatment', cfg = PREP_VIDEO[t ? 'treatment' : 'control'];
+function renderVideoPage(box, part){
+  part = part || 1;
+  const t = GROUP === 'treatment', cfg = part === 2 ? PREP_VIDEO.tool : PREP_VIDEO[t ? 'treatment' : 'control'];
   /* 依進入影片頁時的視窗比例選檔：寬 >= 高用橫式，否則直式；播放中不切換 */
-  const variant = window.innerWidth >= window.innerHeight ? 'landscape' : 'portrait';
-  if (R.prep) R.prep.video_variant = variant;
+  const variant = part === 2 && R.prep && R.prep.video_variant ? R.prep.video_variant : (window.innerWidth >= window.innerHeight ? 'landscape' : 'portrait');
+  if (R.prep && part === 1) R.prep.video_variant = variant;
   box.innerHTML = '<div class="vpage">'
     + '<div class="vwrap '+(variant === 'landscape' ? 'land' : 'port')+'" id="vWrap">'
     +   '<video id="prepVideo" src="'+cfg[variant]+'" playsinline preload="auto" disablepictureinpicture disableremoteplayback controlsList="nodownload noplaybackrate noremoteplayback"'+(VIDEO_ALLOW_SEEK ? ' controls' : '')+'></video>'
@@ -1249,7 +1252,7 @@ function renderVideoPage(box){
     + '</div>'
     + '<div class="vctl" id="vCtl"><button type="button" class="btn" id="vToggle">播放</button>'
     +   '<label class="vvol">音量 <input type="range" id="vVol" min="0" max="1" step="0.05" value="1"></label></div>'
-    + '<div class="vnext" id="vNext" hidden><button class="btn primary" id="prepGo">開始練習</button></div>'
+    + '<div class="vnext" id="vNext" hidden><button class="btn primary" id="prepGo">'+(part === 1 ? '下一段：怎麼留理由' : '開始練習')+'</button></div>'
     + '</div>';
   const v = byId('prepVideo'), wrap = byId('vWrap'), playBtn = byId('vPlay'), tog = byId('vToggle'), next = byId('vNext');
   let lastOk = 0, finished = false;
@@ -1257,7 +1260,11 @@ function renderVideoPage(box){
     if (finished) return; finished = true;
     next.hidden = false; byId('vCtl').hidden = true; playBtn.hidden = true;
   }
-  byId('prepGo').onclick = function(){ R.prep.intro_ms = Math.round(performance.now() - PREP.stageAt); save(); PREP.stage = 1; prepShow(); };
+  byId('prepGo').onclick = function(){
+    const ms = Math.round(performance.now() - PREP.stageAt);
+    if (part === 1){ R.prep.intro_ms = ms; save(); PREP.stageAt = performance.now(); window.scrollTo({top:0}); renderVideoPage(box, 2); return; }
+    R.prep.tool_ms = ms; save(); PREP.stage = 1; prepShow();
+  };
   function sync(){ const playing = !v.paused && !v.ended; tog.textContent = playing ? '暫停' : '播放'; playBtn.hidden = playing || finished; }
   function toggle(){ if (finished) return; if (v.paused) { const pr = v.play(); if (pr && pr.catch) pr.catch(function(){}); } else v.pause(); }
   playBtn.onclick = toggle; tog.onclick = toggle; v.onclick = toggle;
@@ -1272,7 +1279,7 @@ function renderVideoPage(box){
   /* 檔案不存在：灰色 9:16 佔位（dev 才有「模擬播完」） */
   v.addEventListener('error', function(){
     if (finished) return;
-    wrap.innerHTML = '<div class="vph">影片待放（約 75 秒）</div>';
+    wrap.innerHTML = '<div class="vph">'+(part === 1 ? '影片待放' : '工具教學影片待放')+'</div>';
     byId('vCtl').hidden = true;
     if (DEV){
       const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.id = 'vSim'; b.textContent = '模擬播完';
