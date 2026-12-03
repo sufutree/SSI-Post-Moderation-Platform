@@ -1088,7 +1088,7 @@ const TIER_BY_CATEGORY = {
   context:  {pass:'wrong', warn:'best',  back:'wrong'},
   accurate: {pass:'best',  warn:'ok',    back:'wrong'}
 };
-/* marks：標示位置（where＝title｜body｜poster）、span（必須和貼文文字一字不差）、q（必須和第二輪四句問句一字不差）、hint（一行提示）
+/* marks：標示位置（where＝title｜body｜poster｜missing；missing＝「貼文沒寫到的事」，span 留空、貼文上不畫底色）、span（必須和貼文文字一字不差）、q（必須和第二輪四句問句一字不差）、hint（一行提示）
    fb：回饋文字（head 為粗體） */
 const INOC = [
  {key:"inocA", post:{id:901, key:"inocA", category:"false", source:"human",
@@ -1097,9 +1097,9 @@ const INOC = [
    body:"最近連香蕉都貴到一斤上百元以上，總以為是天氣因素，沒想到前些日子有人問我有沒有去南部走走？我還納悶怎回事？他丟了句（香蕉樹早砍光光種電了。）\n這是事實，蕉地種了電就回不去了，那塊地也就廢了，台灣的農地愈來愈少了！",
    },
   marks:[
-    {where:"body", span:"他丟了句（香蕉樹早砍光光種電了。）", q:"現在知道的訊息，夠下定論嗎？", hint:"依據只有「有人跟我說」。"},
-    {where:"body", span:"總以為是天氣因素，沒想到", q:"會不會把事情講得太單純？", hint:"自己也想到天氣，卻被一句話推翻成單一原因。"},
-    {where:"body", span:"蕉地種了電就回不去了，那塊地也就廢了，台灣的農地愈來愈少了！", q:"這則貼文會不會被某個立場影響？", hint:"先認定種電不好，再把漲價套進去。"}
+    {where:"body", span:"他丟了句（香蕉樹早砍光光種電了。）", q:"現在知道的訊息，夠下定論嗎？", hint:"整篇的根據就只有朋友一句話，這樣就說香蕉樹都砍光了，太快了吧。"},
+    {where:"body", span:"總以為是天氣因素，沒想到", q:"會不會把事情講得太單純？", hint:"他一開始也想到天氣，結果聽了一句話，就變成全怪種電。"},
+    {where:"body", span:"蕉地種了電就回不去了，那塊地也就廢了，台灣的農地愈來愈少了！", q:"這則貼文會不會被某個立場影響？", hint:"感覺是先覺得種電不好，再把香蕉變貴算到種電頭上。"}
   ],
   fb:{head:"建議退回。", text:"香蕉漲價是颱風和低溫造成的，查核發現與種電無關。放行的話，蕉農的風災損失會被誤解成「砍樹種電」。"}},
  {key:"inocC", post:{id:903, key:"inocC", category:"context", source:"human",
@@ -1108,9 +1108,9 @@ const INOC = [
    body:"苗栗縣通霄山坡地，傳出計畫開發30公頃農牧用地，作為太陽能光電場，將會對石虎等淺山生態，造成重大破壞。一旦光電上山頭，砍伐林地，開發農地，將會重創石虎等生物的棲地。不斷開發濕地、埤塘、林地、農地，甚至現今還要爬上山頭，開發坡地，讓人憂心綠能破壞綠地，毀損農業與生態。",
    },
   marks:[
-    {where:"body", span:"將會對石虎等淺山生態，造成重大破壞", q:"現在知道的訊息，夠下定論嗎？", hint:"開發案還只是「傳出」，審查結果還不知道。"},
-    {where:"poster", span:"淺山守護協會", q:"這則貼文會不會被某個立場影響？", hint:"保育團體關心石虎，措辭特別強烈，但不代表內容是錯的。"},
-    {where:"body", span:"讓人憂心綠能破壞綠地", q:"不同處境的人，有被考慮到嗎？", hint:"地主、能源轉型的需求，貼文都沒有提。"}
+    {where:"body", span:"將會對石虎等淺山生態，造成重大破壞", q:"現在知道的訊息，夠下定論嗎？", hint:"開發案還只是「傳出」，審查都還沒過，說「造成重大破壞」講得太早了。"},
+    {where:"poster", span:"淺山守護協會", q:"這則貼文會不會被某個立場影響？", hint:"保育團體本來就關心石虎，講得比較重可以理解，不代表內容是錯的。"},
+    {where:"missing", span:"", q:"不同處境的人，有被考慮到嗎？", hint:"地主為什麼想把地租出去、地方需不需要綠能，貼文都沒提到。"}
   ],
   fb:{head:"建議加註提醒後放行。", text:"事實沒有錯，但把擔心講成定論。直接放行，成員會以為已經確定；退回的話，石虎棲地的真實問題就被擋掉了。"}},
  {key:"inocB", post:{id:902, key:"inocB", category:"accurate", source:"human",
@@ -1119,8 +1119,8 @@ const INOC = [
    body:"苗栗淺山光電場引發生態保育爭議，有業者主動公布生態調查影像，兩個月內四度拍到石虎。不過，台灣石虎保育協會認為，不能單憑幾張照片就宣稱保育有成，必須比對開發前、後，長期監測才能判斷光電對石虎棲息的影響。另一處案場，面積達7.6公頃，正在等候苗栗縣政府審查。",
    },
   marks:[
-    {where:"body", span:"台灣石虎保育協會認為，不能單憑幾張照片就宣稱保育有成，必須比對開發前、後，長期監測才能判斷光電對石虎棲息的影響", q:"現在知道的訊息，夠下定論嗎？", hint:"貼文自己就說還不能下定論。"},
-    {where:"body", span:"有業者主動公布生態調查影像，兩個月內四度拍到石虎", q:"不同處境的人，有被考慮到嗎？", hint:"業者的調查和保育團體的看法都有寫。"}
+    {where:"body", span:"台灣石虎保育協會認為，不能單憑幾張照片就宣稱保育有成，必須比對開發前、後，長期監測才能判斷光電對石虎棲息的影響", q:"現在知道的訊息，夠下定論嗎？", hint:"貼文自己就說要長期監測才知道，沒有急著下結論，這點不錯。"},
+    {where:"body", span:"有業者主動公布生態調查影像，兩個月內四度拍到石虎", q:"不同處境的人，有被考慮到嗎？", hint:"業者的調查和保育團體的看法都有寫到，兩邊都有交代。"}
   ],
   fb:{head:"建議放行。", text:"四個問題問過，這則都有交代清楚。退回的話，社團少了一則把爭議兩面都說清楚的貼文。"}}
 ];
@@ -1145,7 +1145,7 @@ INOC.forEach(function(it){ it.notes = it.marks.map(function(m){ return {where:m.
 /* 檢查：標示的 span 必須在對應文字中找得到、問句必須和第二輪問句一字不差；不符就在 console 報錯（並記在 PREP_ERRORS，dev 時顯示在資訊列下方） */
 /* 標示的編號依在貼文中出現的位置排序（發文者 → 標題 → 本文，同欄位依字元位置），讓 ①②③ 由上而下、由左而右 */
 INOC.forEach(function(it){
-  const ord = {poster:0, title:1, body:2}, p = it.post;
+  const ord = {poster:0, title:1, body:2, missing:3}, p = it.post;
   function pos(m){ const src = m.where === 'poster' ? p.poster.name : (m.where === 'title' ? (p.title || '') : p.body); const i = src.indexOf(m.span); return i < 0 ? 1e9 : i; }
   it.marks.sort(function(x, y){ return (ord[x.where] - ord[y.where]) || (pos(x) - pos(y)); });
 });
@@ -1155,7 +1155,7 @@ const PREP_ERRORS = [];
   INOC.forEach(function(it){
     it.marks.forEach(function(m, i){
       const src = m.where === 'poster' ? it.post.poster.name : it.post[m.where];
-      if (typeof src !== 'string' || src.indexOf(m.span) < 0) PREP_ERRORS.push(it.key + ' 標示 ' + (i+1) + '：在 ' + m.where + ' 找不到「' + m.span + '」');
+      if (m.where !== 'missing' && (typeof src !== 'string' || !m.span || src.indexOf(m.span) < 0)) PREP_ERRORS.push(it.key + ' 標示 ' + (i+1) + '：在 ' + m.where + ' 找不到「' + m.span + '」');
       if (qs.indexOf(m.q) < 0) PREP_ERRORS.push(it.key + ' 標示 ' + (i+1) + '：問句與第二輪不一致「' + m.q + '」');
     });
   });
@@ -1275,7 +1275,7 @@ function prepSum(s){ return '「' + (s.length > 18 ? s.slice(0, 18) + '…' : s)
 function hlListHtml(it, canClose){
   return '<div class="hllist"><div class="hlhead"><div class="hlt">安姐圈出來的地方</div>'
     + (canClose ? '<button type="button" class="btn hltog" id="hlClose">收合</button>' : '') + '</div>' + it.marks.map(function(m, i){
-    return '<div class="hlrow" data-mi="'+i+'" tabindex="0"><div class="hls"><span class="hno">'+CIRC[i]+'</span>'+esc(prepSum(m.span))+'</div>'
+    return '<div class="hlrow" data-mi="'+i+'" tabindex="0"><div class="hls"><span class="hno">'+CIRC[i]+'</span>'+(m.where === 'missing' ? '貼文沒寫到的事' : esc(prepSum(m.span)))+'</div>'
       + '<div class="hlq">'+esc(m.q)+'</div><div class="hln" hidden>'+esc(m.hint)+'</div></div>'; }).join('') + '</div>';
 }
 function hlBtnHtml(it){
@@ -1348,7 +1348,7 @@ function prepShow(){
     + '<div class="ph">'+avHtml(p)+'<div class="pm"><div class="pn"><span class="pf" data-f="poster">'+cmHtml(p.poster.name, 'poster')+'</span></div><div class="ps">'+posterSub(p)+'</div></div></div>'
     + (DEV ? rtagsHtml(p, true) + pendingTag(p) : '')
     + '<div class="pb">'+(p.title ? '<b class="pf" data-f="title">'+cmHtml(p.title, 'title')+'</b>' : '')+'<span class="pf" data-f="body">'+cmHtml(p.body, 'body')+'</span></div>'
-    + (it.marks.length ? hlSlotHtml(it) : '')
+    + (it.marks.length ? aidBoxHtml() + hlSlotHtml(it) : '')
     + '<div class="decide"><div class="vbtns">'
     +   '<button class="vbtn pass" data-v="pass" aria-pressed="false">放行</button>'
     +   '<button class="vbtn warn" data-v="warn" aria-pressed="false">加註提醒後放行</button>'
@@ -1357,7 +1357,9 @@ function prepShow(){
     + '<div class="qfoot" id="prepFoot" hidden><span class="hint" id="rvHint"></span><button class="btn primary" id="rvSubmit" disabled>送出</button></div>'
     + '<div id="prepFb"></div></div></div>';
   box.querySelectorAll('.vbtn').forEach(function(b){ b.onclick = function(){ prepPick(b.dataset.v); }; });
-  PREP.open = null; PREP.mev = [];
+  PREP.open = null; PREP.mev = []; PREP.aev = [];
+  /* 1203：鷹架組練習也有四個問句（同正式前 6 則），點開說明記入 aid_events */
+  if (it.marks.length) aidBind(box, function(k, action){ PREP.aev.push({key:k, action:action, ms:Math.round(performance.now() - PREP.cardAt)}); });
   if (it.marks.length){ byId('hlSlot').innerHTML = hlBtnHtml(it); byId('hlOpen').onclick = function(){ hlOpen(it, false); }; }
 }
 function prepPick(v){
@@ -1415,6 +1417,7 @@ function prepSubmit(){
       marks_open_phase: it.marks.length ? (PREP.open ? PREP.open.phase : null) : null,
       marks_open_ms: it.marks.length ? (PREP.open ? PREP.open.ms : null) : null,
       marks_events: it.marks.length ? PREP.mev.slice() : null,
+      aid_events: it.marks.length ? PREP.aev.slice() : null,
       comments:RV.cur.comments.map(function(c){ return Object.assign({}, c); }), comments_count:cmActive().length,
       read_ms:Math.round(performance.now() - PREP.fbAt)});
     save();
