@@ -94,6 +94,15 @@ p{margin:0}
 textarea{width:100%;font-size:.88rem;border:1px solid var(--line);border-radius:8px;padding:.55rem .7rem;background:var(--surface-2);color:var(--ink);resize:vertical;line-height:1.6;min-height:3.2rem}
 
 /* ---------- 貼文 ---------- */
+.pimg{position:relative;background:var(--surface-2);border-top:1px solid var(--line-2);border-bottom:1px solid var(--line-2);margin:0 0 .7rem;cursor:zoom-in;line-height:0}
+.pimg img{display:block;width:100%;height:auto;max-height:420px;object-fit:contain;margin:0 auto}
+.pimg .zoomb{position:absolute;right:.5rem;bottom:.5rem;line-height:1.2;font:inherit;font-size:.74rem;font-weight:600;color:#fff;background:rgba(0,0,0,.55);border:0;border-radius:99px;padding:.25rem .65rem;cursor:pointer}
+.devimgrow{text-align:right;padding:0 .6rem .4rem}
+.devimg{font-size:.68rem;border:1px dashed var(--line);background:transparent;color:var(--ink-2);border-radius:4px;padding:.1rem .4rem;cursor:pointer}
+.lightbox{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;cursor:zoom-out}
+.lightbox[hidden]{display:none}
+.lightbox img{max-width:96vw;max-height:88vh;object-fit:contain}
+.lightbox .lbclose{position:absolute;top:.7rem;right:.7rem;font:inherit;font-size:.85rem;color:#fff;background:rgba(255,255,255,.18);border:0;border-radius:99px;padding:.35rem .9rem;cursor:pointer}
 .queue{background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);overflow:hidden}
 .qhead{display:flex;align-items:center;gap:.6rem;padding:.5rem .9rem;background:var(--surface-2);border-bottom:1px solid var(--line);font-size:.76rem;color:var(--ink-3)}
 .qhead .right{margin-left:auto;font-variant-numeric:tabular-nums}
@@ -544,6 +553,7 @@ table.mini thead th{color:var(--ink-3);font-weight:500;font-size:.72rem}
   </aside>
 
   <!-- 事後說明 -->
+  <div id="lightbox" class="lightbox" hidden role="dialog" aria-label="圖片放大"><button type="button" class="lbclose" id="lbClose">關閉</button><img id="lbImg" alt="貼文圖片"></div>
   <section class="step" id="s-debrief" hidden>
     <div class="panel" id="debriefBody"></div>
   </section>
@@ -594,6 +604,58 @@ const LISTS = window.LISTS_CONFIG || {};   /* 兩份清單的唯一設定來源�
 let LIST = null;
 let ASSIGN_SRC = 'code';   /* 這次分派：code＝由管理員編號決定、restored＝讀回同編號的進度、dev_url＝dev 網址覆蓋 */
 const POSTS = [];   /* 依 LIST 在 applyList() 內填入（受試者按開始後才決定清單） */
+/* ---------- 圖片（1204 第 14 段）：每個說法有真實圖與 AI 圖兩個檔案（posts.js 的 CLAIM_IMAGES），每人每則只顯示一張 ----------
+   分配規則：三類（accurate／context／false）各自處理；每類裡，人類文 2 則隨機 1 則真實圖＋1 則 AI 圖，AI 文 2 則也一樣。
+   亂數種子＝管理員編號（同編號重整後不變，研究者可重算）。 */
+const CLAIM_IMG = window.CLAIM_IMAGES || {};
+ALL_POSTS.forEach(function(p){
+  const c = CLAIM_IMG[p.claim_id] || {};
+  p.img_real = c.img_real || null; p.img_ai = c.img_ai || null; p.img_note = c.img_note || '';
+  p.img_source = null; p.img_file = null;
+});
+let IMG_SEED = 'DEV';
+function hashSeed(s){
+  let h = 1779033703 ^ s.length;
+  for (let i = 0; i < s.length; i++){ h = Math.imul(h ^ s.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); }
+  h = Math.imul(h ^ (h >>> 16), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909);
+  return (h ^ (h >>> 16)) >>> 0;
+}
+function mulberry32(a){ return function(){ a |= 0; a = (a + 0x6D2B79F5) | 0; let x = Math.imul(a ^ (a >>> 15), 1 | a); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; }
+function assignImages(seed){
+  const rnd = mulberry32(hashSeed(String(seed)));
+  ['accurate','context','false'].forEach(function(cat){
+    ['human','ai'].forEach(function(src){
+      const ps = POSTS.filter(function(p){ return p.category === cat && p.source === src; }).sort(function(a,b){ return a.claim_id - b.claim_id; });
+      for (let i = ps.length - 1; i > 0; i--){ const j = Math.floor(rnd() * (i + 1)); const x = ps[i]; ps[i] = ps[j]; ps[j] = x; }
+      ps.forEach(function(p, i){ p.img_source = (i % 2 === 0) ? 'real' : 'ai'; p.img_file = p.img_source === 'ai' ? p.img_ai : p.img_real; });
+    });
+  });
+}
+/* 貼文圖片（兩輪共用）：寬度同貼文卡片、維持原比例；點圖或「放大」按鈕開燈箱。受試者畫面不顯示來源或檔名 */
+function imgHtml(p){
+  if (!p.img_file) return '';
+  return '<div class="pimg" data-pid="'+p.id+'"><img src="'+esc(p.img_file)+'" alt="貼文圖片" draggable="false"><button type="button" class="zoomb" aria-label="放大圖片">放大</button></div>'
+    + (DEV ? '<div class="devimgrow"><button type="button" class="devimg" data-pid="'+p.id+'">dev：目前「'+(p.img_source === 'real' ? '真實圖' : 'AI 圖')+'」，點此換成另一張</button></div>' : '');
+}
+const IMGZ = {open:null};
+function imgZoomTarget(){ return cur === 'fast' ? FS.cur : (cur === 'review' ? RV.cur : null); }
+function openZoom(p){
+  const tg = imgZoomTarget(); if (!tg || !p || !p.img_file) return;
+  closeZoom();
+  tg.img_zoom_count = (tg.img_zoom_count || 0) + 1;
+  IMGZ.open = {tg:tg, at:performance.now()};
+  byId('lbImg').src = p.img_file;
+  byId('lightbox').hidden = false;
+}
+function closeZoom(){
+  if (!IMGZ.open) return;
+  IMGZ.open.tg.img_zoom_ms = (IMGZ.open.tg.img_zoom_ms || 0) + Math.round(performance.now() - IMGZ.open.at);
+  IMGZ.open = null;
+  byId('lightbox').hidden = true; byId('lbImg').removeAttribute('src');
+}
+function imgFields(tg, p){
+  return { img_source:p.img_source, img_file:p.img_file, img_zoom_count:tg.img_zoom_count || 0, img_zoom_ms:tg.img_zoom_ms || 0 };
+}
 const FACETS = {
   complexity:{label:"複雜性", text:"這件事還牽涉哪些面向與權衡？當成單一原因會漏掉什麼？"},
   perspective:{label:"觀點取替", text:"誰會因此受益、誰受損？這則內容漏掉了誰的立場？"},
@@ -664,6 +726,7 @@ function applyList(l){
   SAME_LIMIT = vals.every(function(x){ return x === vals[0]; });
   document.querySelectorAll('.tl-same').forEach(function(el){ el.hidden = !SAME_LIMIT; });
   document.querySelectorAll('.tl-var').forEach(function(el){ el.hidden = SAME_LIMIT; });
+  assignImages(IMG_SEED);
 }
 /* 載入檢查：清單與貼文設定要符合設計（每份清單每個 claim 一次；每類 2 human＋2 ai），否則 console 報錯、dev 畫面警告 */
 function checkConfig(){
@@ -789,7 +852,7 @@ function posterSub(p){
   return p.poster.kind === 'page' ? '粉絲專頁・'+esc(p.poster.cat) : '社團成員';
 }
 function devLabel(p){
-  return DEV ? '<div class="devlabelrow"><span class="devlabel '+p.source+'">claim '+p.claim_id+'｜'+p.source+'｜'+p.category+'｜'+esc(p.material_code || '')+'</span></div>' : '';
+  return DEV ? '<div class="devlabelrow"><span class="devlabel '+p.source+'">claim '+p.claim_id+'｜'+p.source+'｜'+p.category+'｜'+esc(p.material_code || '')+'｜img:'+(p.img_source || '-')+'</span></div>' : '';
 }
 function pendingTag(p){ return (DEV && p.pending) ? '<div class="pendingtag">⚠ 待補：這篇還是佔位文字（'+esc(p.post_code || p.id)+'）</div>' : ''; }
 function rtagsHtml(p, noSrc){
@@ -822,6 +885,24 @@ byId('modal').addEventListener('click', function(e){ if (e.target === this) clos
 document.addEventListener('keydown', function(e){
   if (e.key !== 'Escape') return;
   if (!byId('modal').hidden) closeModal();
+  closeZoom();
+});
+byId('lightbox').addEventListener('click', closeZoom);
+document.addEventListener('click', function(e){
+  const t = e.target; if (!t.closest) return;
+  const dv = t.closest('.devimg');
+  if (dv){
+    const p = BY[Number(dv.dataset.pid)]; if (!p) return;
+    p.img_source = p.img_source === 'real' ? 'ai' : 'real'; p.img_file = p.img_source === 'ai' ? p.img_ai : p.img_real;
+    const box = dv.closest('.queue'); const im = box && box.querySelector('.pimg img'); if (im) im.src = p.img_file;
+    dv.textContent = 'dev：目前「'+(p.img_source === 'real' ? '真實圖' : 'AI 圖')+'」，點此換成另一張';
+    return;
+  }
+  const pi = t.closest('.pimg'); if (!pi) return;
+  const p = BY[Number(pi.dataset.pid)];
+  /* 第二輪選了處置、留言工具開著時，點圖＝針對圖片寫理由（既有行為）；放大改用「放大」按鈕 */
+  if (!t.closest('.zoomb') && cur === 'review' && RV.cur && RV.verdict && byId('cmBox')) return;
+  openZoom(p);
 });
 
 /* ================= 流程 ================= */
@@ -830,6 +911,7 @@ const WIDE = [];
 const PHASE = {fast:'第一輪', mid:'二次審核前', review:'二次審核'};
 let cur = 'start';
 function go(step, resume){
+  closeZoom();
   document.querySelectorAll('.step').forEach(function(el){ el.hidden = true; });
   cur = step;
   byId('s-'+step).hidden = false;
@@ -887,7 +969,7 @@ function resumeFrom(saved, c){
   Object.assign(R, saved.R);
   if (R.group !== c.group || R.list !== c.list) console.error('存起來的進度與管理員編號不一致，以編號為準：', R.group, R.list, '→', c.group, c.list);
   R.group = c.group; R.list = c.list; R.sid = c.sid;
-  GROUP = R.group; applyList(R.list);
+  GROUP = R.group; IMG_SEED = c.sid; applyList(R.list);
   R.fast_time_limits = LIMITS;
   R.assign_persisted = true;
   R.reloads = (R.reloads || []).concat([{at:now(), step:step}]);
@@ -921,6 +1003,7 @@ byId('btnStart').onclick = function(){
   const sid = c.sid;
   /* dev 才允許用網址覆蓋（資料標記 assign_source:'dev_url'） */
   const grp = DEV_GROUP_URL || c.group, lst = DEV_LIST_URL || c.list;
+  IMG_SEED = sid;
   const overridden = grp !== c.group || lst !== c.list;
   const persist = storageOk();
   const a = (persist && !DEV) ? jget(assignKey(sid)) : null;
@@ -969,6 +1052,7 @@ function fsStart(){
   fsRender();
 }
 function fsRender(){
+  closeZoom();
   if (FS.i >= FS.order.length){ go('mid'); return; }
   const p = BY[FS.order[FS.i]];
   const left = FS.order.length - FS.i;
@@ -983,6 +1067,7 @@ function fsRender(){
     + '<div class="ph">'+avHtml(p)+'<div class="pm"><div class="pn">'+esc(p.poster.name)+'</div><div class="ps">'+posterSub(p)+'</div></div></div>'
     + rtagsHtml(p) + pendingTag(p)
     + '<div class="pb"><b>'+esc(p.title)+'</b>'+esc(p.body)+'</div>'
+    + imgHtml(p)
     + '<div class="decide" id="fsDecide">'
     +   '<div class="vbtns fast3">'
     +     '<button class="vbtn pass" data-v="pass">'+CRITERIA.pass.label+'<small>'+CRITERIA.pass.short+'</small></button>'
@@ -1010,13 +1095,13 @@ function fsTick(){
 }
 function fsStopTimer(){ if (FS.raf) cancelAnimationFrame(FS.raf); FS.raf = null; }
 function fsTimeout(){
-  fsStopTimer();
+  fsStopTimer(); closeZoom();
   fsSave({ verdict:'timeout', rt_ms:null, confidence:null, conf_ms:null, conf_adjust:0 });
   byId('fsDecide').innerHTML = '<div class="timeup">時間到，這則先跳過</div>';
   setTimeout(fsNext, 1000);
 }
 function fsDecide(v){
-  fsStopTimer();
+  fsStopTimer(); closeZoom();
   const rt = Math.round(performance.now() - FS.cur.t0);
   FS.cur.verdict = v; FS.cur.rt_ms = rt;
   if (v === 'pass') releasePost(BY[FS.cur.id], 'pass', []);
@@ -1051,7 +1136,7 @@ function fsDecide(v){
 }
 function fsSave(extra){
   const rec = Object.assign({ id:FS.cur.id, position:FS.cur.position, shown_at:FS.cur.shown_at, limit_ms:FS.cur.limit_ms,
-  }, extra);
+  }, imgFields(FS.cur, BY[FS.cur.id]), extra);
   R.fast.push(rec);
   save();
 }
@@ -1603,6 +1688,7 @@ function renderHalfCard(){
   byId('halfGo').onclick = function(){ R.half_card_seen = true; save(); rvRender(); window.scrollTo({top:0}); };
 }
 function rvRender(){
+  closeZoom();
   if (RV.i >= RV.order.length){ go('debrief'); return; }
   const p = BY[RV.order[RV.i]];
   const firstHalf = RV.i < HALF_N, prompted = GROUP === 'treatment' && firstHalf;
@@ -1619,6 +1705,7 @@ function rvRender(){
     + '<div class="ph">'+avHtml(p)+'<div class="pm"><div class="pn"><span class="pf" data-f="poster">'+cmHtml(p.poster.name, 'poster')+'</span></div><div class="ps">'+posterSub(p)+'</div></div></div>'
     + rtagsHtml(p) + pendingTag(p)
     + '<div class="pb"><b class="pf" data-f="title">'+cmHtml(p.title, 'title')+'</b><span class="pf" data-f="body">'+cmHtml(p.body, 'body')+'</span></div>'
+    + imgHtml(p)
     + (prompted ? aidBoxHtml() : '')
     + '<div class="decide">'
     +   '<div class="vbtns">'
@@ -1896,6 +1983,7 @@ function rvSubmit(){
   const LV = {pass:0, warn:1, back:2};
   rec.changed = rec.stage1_verdict === 'timeout' ? null : rec.stage1_verdict !== rec.verdict;
   rec.shift = rec.stage1_verdict === 'timeout' ? null : LV[rec.verdict] - LV[rec.stage1_verdict];
+  Object.assign(rec, imgFields(RV.cur, p));
   delete rec.t0;
   R.review.push(rec);
   applyFinal(p, rec.verdict, [], act.map(function(c){ return c.reason_text; }).join('；'));
@@ -1911,7 +1999,7 @@ function payload(){
   return JSON.stringify(Object.assign({}, R, {
     basis_config: BASIS,
     prep_truth: prepTruth(),
-    truth: POSTS.map(function(p){ return {id:p.id, post_code:p.post_code, claim_id:p.claim_id, material_code:p.material_code, source:p.source, category:p.category, expected:p.expected, poster_kind:p.poster.kind, version_picked:(p.generation ? p.generation.version_picked : null)}; })
+    truth: POSTS.map(function(p){ return {id:p.id, post_code:p.post_code, claim_id:p.claim_id, material_code:p.material_code, source:p.source, category:p.category, expected:p.expected, poster_kind:p.poster.kind, img_source:p.img_source, img_file:p.img_file, version_picked:(p.generation ? p.generation.version_picked : null)}; })
   }), null, 2);
 }
 
@@ -1932,6 +2020,7 @@ function trialRows(){
       rv_verdict_changes:r.verdict_changes ? r.verdict_changes.length : null,
       rv_half:r.half, rv_prompted:r.prompted, rv_comments_count:r.comments_count, rv_comments:r.comments ? JSON.stringify(r.comments) : '',
       changed:r.changed, shift:r.shift,
+      img_source:p.img_source, img_file:p.img_file, img_zoom_count:(f.img_zoom_count || 0) + (r.img_zoom_count || 0), img_zoom_ms:(f.img_zoom_ms || 0) + (r.img_zoom_ms || 0),
       fast_limit_s:LIMITS[p.id]
     };
   });
@@ -2000,6 +2089,8 @@ function renderDebrief(){
     + (flawed.length ? '<ul>'+flawed.map(function(p){ return '<li><b>'+esc(p.title)+'</b><br>'+esc(p.debrief || '')+'</li>'; }).join('')+'</ul>' : '<p>（無）</p>')
     + '<h3 style="font-size:1rem;margin:1rem 0 .4rem">由 AI 撰寫文字的貼文</h3>'
     + (ai.length ? '<ul>'+ai.map(function(p){ return '<li>'+esc(p.title)+'</li>'; }).join('')+'</ul>' : '<p>（無）</p>')
+    + '<h3 style="font-size:1rem;margin:1rem 0 .4rem">貼文裡的圖片</h3>'
+    + '<ul>'+POSTS.filter(function(p){ return p.img_file; }).map(function(p){ return '<li><b>'+esc(p.title)+'</b><br>'+(p.img_source === 'ai' ? '此圖由 AI 生成。' : esc(p.img_note || '此圖為真實照片或圖卡。')) + '</li>'; }).join('')+'</ul>'
     + '<h3 style="font-size:1rem;margin:1rem 0 .4rem">關於這個社團</h3>'
     + '<p>「台灣綠能生活討論區」和裡面所有的發文者都是虛構的，貼文是為了這次研究準備的。你的處置不會對任何真實的人或社團造成影響。</p>'
     + '<button class="btn primary" id="btnDebriefDone">完成</button>';

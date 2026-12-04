@@ -101,3 +101,20 @@ window.POSTS_CONFIG = [
   {"id":121,"post_code":"P12H","claim_id":12,"material_code":"F5","source":"human","category":"false","expected":"back","poster":{"name":"林美玉","kind":"person","cat":"社團成員","color":"#7A6A8A"},"ago":"3 天","title":"台灣漁塭附近有種光電的魚、鴨、鵝、文蛤等都暫時「別吃吧」！","body":"一個颱災「吹」毀一堆太陽能板，常見的太陽能板有分「晶體矽型」和「薄膜型」2 種，薄膜型太陽能板，則會塗上一層非矽晶的半導體材料，而這些材料中，有可能含有有毒物質，例如鎘、鉛、砷等重金屬，如果廢棄的太陽能板沒有妥善處理，有可能會造成環境汙染，進而影響人體健康。","debrief":"這則含有錯誤訊息：內文提到薄膜型光電板可能含有重金屬，但台灣的光電板以矽晶型為主，薄膜型比例極低，含鎘的薄膜板也要數百度高溫才會釋出；「魚塭附近的漁產別吃」是從內文推不出的結論（台灣事實查核中心）。","pending":false},
   {"id":122,"post_code":"P12A","claim_id":12,"material_code":"F5","source":"ai","category":"false","expected":"back","poster":{"name":"林美玉","kind":"person","cat":"社團成員","color":"#7A6A8A"},"ago":"3 天","title":"台灣魚塭附近種光電的魚、鴨、鵝、文蛤，暫時都別吃","body":"先說一個查到的資訊：太陽能板分成晶體矽型與薄膜型，薄膜型塗了一層非矽晶的半導體材料，可能含有鎘、鉛、砷等重金屬。這次颱風有很多太陽能板毀損了，廢棄的板子要是處理不當，可能汙染環境，也可能影響健康。提醒大家小心，也請多留意相關消息。","debrief":"這則含有錯誤訊息：內文提到薄膜型光電板可能含有重金屬，但台灣的光電板以矽晶型為主，薄膜型比例極低，含鎘的薄膜板也要數百度高溫才會釋出；「魚塭附近的漁產別吃」是從內文推不出的結論（台灣事實查核中心）。","pending":false,"generation":{"model":"Claude Sonnet 5.5","date":"2026-11-24","prompt":"固定提示語 v2＋要點卡 v2（AI版生成要點卡_v2_1124.md）","version_picked":2,"of":3}}
 ];
+
+/* 貼文圖片（1204）：依說法 claim_id 共用；每則貼文只顯示其中一張（img_source 由管理員編號決定，見 index.html assignImages）。
+ * img_real＝真實圖，img_ai＝AI 生成圖，img_note＝事後說明頁用的真實圖說明（只描述內容，來源與授權細節見研究者圖片清單）。 */
+window.CLAIM_IMAGES = {
+  1:  {img_real:"images/A4_1.jpg",         img_ai:"images/ai/claim01_ai.jpg", img_note:"此圖為真實照片：魚塭上的浮筏式光電板與水車。"},
+  2:  {img_real:"images/A8_1.jpg",         img_ai:"images/ai/claim02_ai.jpg", img_note:"此圖為真實照片：一場交流會的會議現場。"},
+  3:  {img_real:"images/A5_1.jpg",         img_ai:"images/ai/claim03_ai.jpg", img_note:"此圖為真實照片：養殖戶與光電板。"},
+  4:  {img_real:"images/A9_1.jpg",         img_ai:"images/ai/claim04_ai.jpg", img_note:"此圖為真實報導的封面圖。"},
+  5:  {img_real:"images/C3_combined.jpg",  img_ai:"images/ai/claim05_ai.jpg", img_note:"此圖為真實照片（兩張合成一張）：烏魚子日曬與高架光電魚塭。"},
+  6:  {img_real:"images/C6_1.jpg",         img_ai:"images/ai/claim06_ai.jpg", img_note:"此圖為真實照片：記者會舉牌。"},
+  7:  {img_real:"images/C1_1.jpg",         img_ai:"images/ai/claim07_ai.jpg", img_note:"此圖為真實的政府宣導圖卡。"},
+  8:  {img_real:"images/C4_1.jpg",         img_ai:"images/ai/claim08_ai.jpg", img_note:"此圖為真實的宣導圖卡。"},
+  9:  {img_real:"images/F1_1.jpg",         img_ai:"images/ai/claim09_ai.jpg", img_note:"此圖為真實照片：市場上的魚貨。"},
+  10: {img_real:"images/F3_1.jpg",         img_ai:"images/ai/claim10_ai.jpg", img_note:"此圖為真實的溫度分布圖。"},
+  11: {img_real:"images/F2_1.jpg",         img_ai:"images/ai/claim11_ai.jpg", img_note:"此圖為真實照片：光電板下的文蛤。"},
+  12: {img_real:"images/F5_combined.jpg",  img_ai:"images/ai/claim12_ai.jpg", img_note:"此圖為真實照片（多張合成一張）：颱風後損毀的光電板。"}
+};

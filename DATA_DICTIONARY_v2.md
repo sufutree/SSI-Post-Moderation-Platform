@@ -61,6 +61,10 @@ basis_order（類別選項在該則的顯示順序）, decision_ms（從顯示�
 stage1_verdict, stage1_confidence, held（最終非放行）, changed（與第一輪不同；第一輪逾時為 null）,
 shift（嚴格度變化：放行0／加註1／退回2，第二輪減第一輪）。時間欄位皆為從該則顯示起算的毫秒。
 
+### 貼文圖片欄位（1204 第 14 段）
+每則貼文只顯示一張圖（真實圖或 AI 生成圖），兩輪同一張。`fast[]` 與 `review[]` 每則另有：img_source（real／ai）、img_file、img_zoom_count（該輪點開放大的次數）、img_zoom_ms（該輪放大檢視累計毫秒）。`truth[]` 也有 img_source、img_file。
+分配規則：三類各自處理，每類裡人類文 2 則隨機 1 真實＋1 AI、AI 文 2 則也一樣；亂數種子＝管理員編號（mulberry32，種子 hashSeed(編號)；先依 claim_id 排序再洗牌），同編號重新整理不變。
+
 ## trials 表（一人 12 列）
 | 欄位 | 意義 |
 |---|---|
@@ -82,4 +86,6 @@ shift（嚴格度變化：放行0／加註1／退回2，第二輪減第一輪）
 | rv_comments_count | 該則留言條數（未刪除） |
 | rv_comments | 留言陣列（JSON 字串；含 removed、edited） |
 | rv_first_click_ms, rv_decision_ms, rv_verdict_changes | 第二輪首次點擊、決策時間、處置切換次數 |
+| img_source, img_file | 該則顯示的圖片類型（real／ai）與檔案 |
+| img_zoom_count, img_zoom_ms | 兩輪合計的放大次數、放大檢視毫秒 |
 | changed, shift | 與第一輪的差異（見上） |

@@ -15,7 +15,8 @@ const T_COLS = ['session','sid','group','list','dev','time_limit_s',
   'fast_position','fast_verdict','fast_rt_ms','fast_confidence','fast_conf_ms','fast_conf_adjust','fast_limit_s',
   'rv_position','rv_verdict','rv_open_reason','rv_open_len','rv_open_first_key_ms','rv_open_done_ms',
   'rv_basis','rv_basis_n','rv_basis_codes','rv_basis_order','rv_basis_toggles',
-  'rv_first_click_ms','rv_decision_ms','rv_verdict_changes','changed','shift','rv_half','rv_prompted','rv_comments_count','rv_comments'];
+  'rv_first_click_ms','rv_decision_ms','rv_verdict_changes','changed','shift','rv_half','rv_prompted','rv_comments_count','rv_comments',
+  'img_source','img_file','img_zoom_count','img_zoom_ms'];
 
 function doPost(e) {
   const lock = LockService.getScriptLock();
