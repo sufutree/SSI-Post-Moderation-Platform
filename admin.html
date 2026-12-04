@@ -85,6 +85,17 @@ td:first-child,th:first-child{text-align:left}
     <div class="card"><h3>勾選的類別（可複選，每個勾選算 1）</h3><div id="catsChart"></div></div>
   </div>
 
+  <h2>全部理由</h2>
+  <div class="card">
+    <div class="bar" style="margin-bottom:8px">
+      <label>處置 <select id="fV"><option value="">全部</option><option value="pass">放行</option><option value="warn">加註</option><option value="back">退回</option></select></label>
+      <label>組別 <select id="fG"><option value="">全部</option><option value="treatment">鷹架組</option><option value="control">對照組</option></select></label>
+      <label>說法 <select id="fC"><option value="">全部</option></select></label>
+      <span class="msg" id="fN"></span>
+    </div>
+    <div class="scroll"><table id="rTable"></table></div>
+  </div>
+
   <h2>作答時間與圖片</h2>
   <div class="grid">
     <div class="card"><h3>平均決策時間（秒）</h3><div id="timeChart"></div></div>
@@ -221,10 +232,32 @@ function render(){
   const zi = ['real','ai'].map(s => { const t = T.filter(x => x.img_source === s); return {l:s === 'real' ? '真實圖' : 'AI 圖', v:t.reduce((a, x) => a + (Number(x.img_zoom_count) || 0), 0), n:t.length, ms:t.reduce((a, x) => a + (Number(x.img_zoom_ms) || 0), 0)}; });
   byId('zoomChart').innerHTML = bars(zi.map(z => ({l:z.l, v:z.v, t:z.v+' 次'}))) + '<div class="msg">累計檢視時間：' + zi.map(z => z.l + ' ' + f1(z.ms / 1000) + ' 秒').join('、') + '</div>';
 
+  reasons(T);
   const want = byId('sidIn').value.trim().toUpperCase();
   if (want && sids.map(s => String(s).toUpperCase()).indexOf(want) >= 0) detail(want, T);
   else byId('detail').innerHTML = '<span class="msg">點上面表格的編號，或在上方「只看編號」輸入後讀取。</span>';
 }
+
+let RT = [];
+function reasons(T){
+  RT = T;
+  const fc = byId('fC'), keep = fc.value;
+  fc.innerHTML = '<option value="">全部</option>' + Array.from({length:12}, (_, i) => '<option value="'+(i+1)+'">說法 '+(i+1)+'</option>').join('');
+  fc.value = keep;
+  paintReasons();
+}
+function paintReasons(){
+  const v = byId('fV').value, g = byId('fG').value, c = byId('fC').value;
+  const rows = [];
+  RT.forEach(t => { if ((v && t._v !== v) || (g && t.group !== g) || (c && String(t.claim_id) !== c)) return;
+    t._cm.forEach(m => rows.push({t:t, m:m})); });
+  rows.sort((a, b) => String(a.t.sid).localeCompare(String(b.t.sid)) || Number(a.t.rv_position) - Number(b.t.rv_position));
+  byId('fN').textContent = rows.length + ' 條理由（' + RT.filter(t => !t._cm.length).length + ' 則沒有解析到理由）';
+  byId('rTable').innerHTML = '<tr><th>編號</th><th>順序</th><th>說法</th><th>處置</th><th>標的</th><th>類別</th><th>理由</th></tr>' + rows.map(r =>
+    '<tr><td>'+esc(r.t.sid)+'</td><td>'+r.t.rv_position+'</td><td>'+r.t.claim_id+'</td><td><span class="chip '+r.t._v+'">'+VN[r.t._v]+'</span></td><td>'+esc(ANCH[r.m.anchor] || r.m.anchor)+'</td>'
+    + '<td>'+(r.m.categories || []).map(k => '<span class="tag">'+esc(BASIS[k] || k)+'</span>').join('')+'</td><td class="cm">'+(r.m.text_anchor ? '「'+esc(r.m.text_anchor.length > 24 ? r.m.text_anchor.slice(0, 24) + '…' : r.m.text_anchor)+'」<br>' : '')+esc(r.m.reason_text)+'</td></tr>').join('');
+}
+['fV', 'fG', 'fC'].forEach(id => byId(id).onchange = paintReasons);
 
 function detail(sid, T){
   byId('detailH').textContent = '受試者明細：' + sid;
