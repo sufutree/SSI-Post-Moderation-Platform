@@ -13,6 +13,8 @@
 | `dev` | 研究者模式（可跳關、看正確性標記）；上傳的資料 `dev` 欄為 TRUE | `?dev=1` |
 | `setup` | 研究者設定頁（產生帶編號的網址） | `?setup=1` |
 
+研究者後台：`admin.html?key=讀取金鑰`（可加 `&sid=編號`；`?demo=1` 假資料預覽）。金鑰設在 Apps Script 的「專案設定 → 指令碼屬性」`READ_KEY`，修改 `Code_formal.gs` 後要重新部署新版本。
+
 貼文版本（人類文／AI 文）、圖片（真實／AI）與呈現順序由管理員編號當亂數種子分配，欄位說明見 `DATA_DICTIONARY_formal.md`。
 
 正式網址（Vercel，push 到 main 會自動更新）：`https://ssiplatform.vercel.app/`

@@ -48,8 +48,27 @@ function doPost(e) {
   }
 }
 
-/* 用瀏覽器打開部署網址時顯示，用來確認部署成功 */
-function doGet() { return json_({ok: true, msg: 'fish12 v2 endpoint'}); }
+/* 用瀏覽器打開部署網址時顯示，用來確認部署成功。
+ * ?action=data&key=讀取金鑰：給研究者後台頁（admin.html）讀資料用，回傳 participants（不含 raw_json）與 trials。
+ * 讀取金鑰存在「專案設定 → 指令碼屬性」的 READ_KEY（沒設定就一律拒絕），不要寫進程式碼。 */
+function doGet(e) {
+  const p = (e && e.parameter) || {};
+  if (p.action !== 'data') return json_({ok: true, msg: 'fish12 formal endpoint'});
+  const key = PropertiesService.getScriptProperties().getProperty('READ_KEY');
+  if (!key || p.key !== key) return json_({ok: false, error: 'unauthorized'});
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  return json_({ok: true, generated: new Date().toISOString(), participants: rows_(ss, 'participants', ['raw_json']), trials: rows_(ss, 'trials', [])});
+}
+function rows_(ss, name, skip) {
+  const s = ss.getSheetByName(name);
+  if (!s || s.getLastRow() < 2) return [];
+  const v = s.getDataRange().getValues(), h = v[0];
+  return v.slice(1).map(function (r) {
+    const o = {};
+    h.forEach(function (k, i) { if (skip.indexOf(k) < 0) o[k] = (r[i] instanceof Date) ? r[i].toISOString() : r[i]; });
+    return o;
+  });
+}
 
 function sheet_(ss, name, cols) {
   let s = ss.getSheetByName(name);

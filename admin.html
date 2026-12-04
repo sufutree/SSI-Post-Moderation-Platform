@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>研究者後台</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1d2430;--mut:#6b7686;--line:#e2e6ec;--pass:#3f9d6b;--warn:#e0a21b;--back:#d2514a;--acc:#2f6fdb;--s:#2f6fdb;--c:#8a6bd1}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:22px 16px 60px}
+h1{font-size:24px;margin:0 0 2px}
+h2{font-size:18px;margin:34px 0 8px;padding-left:10px;border-left:4px solid var(--acc)}
+h3{font-size:15px;margin:0 0 6px}
+.sub{color:var(--mut);margin:0 0 14px;font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:10px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.grid .card{margin:0}
+.bar{display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:center}
+input[type=text],input[type=password]{font:inherit;padding:.4rem .6rem;border:1px solid var(--line);border-radius:6px;min-width:12rem}
+button{font:inherit;padding:.4rem .9rem;border:1px solid var(--line);background:#fff;border-radius:6px;cursor:pointer}
+button.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+.msg{font-size:13px;color:var(--mut)} .msg.err{color:var(--back)}
+.kpi b{display:block;font-size:26px;line-height:1.2} .kpi span{font-size:12.5px;color:var(--mut)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:6px 7px;border-bottom:1px solid var(--line);text-align:center;vertical-align:top}
+th{background:#f0f2f6;font-weight:600}
+td:first-child,th:first-child{text-align:left}
+.scroll{overflow-x:auto}
+.chip{display:inline-block;min-width:44px;padding:1px 7px;border-radius:10px;color:#fff;font-size:12px;text-align:center}
+.pass{background:var(--pass)} .warn{background:var(--warn)} .back{background:var(--back)} .none{background:#c4cad3}
+.ok{color:var(--pass);font-weight:600} .no{color:var(--back);font-weight:600}
+.stack{display:flex;height:20px;border-radius:5px;overflow:hidden;background:#eceff3;min-width:140px}
+.stack i{display:block;height:100%}
+.row{display:grid;grid-template-columns:150px 1fr 70px;gap:8px;align-items:center;margin:5px 0;font-size:13px}
+.row .l{color:var(--ink)} .row .n{color:var(--mut);text-align:right;font-variant-numeric:tabular-nums}
+.hbar{height:14px;background:var(--acc);border-radius:3px}
+.hbar.s{background:var(--s)} .hbar.c{background:var(--c)}
+.lg{font-size:12.5px;color:var(--mut)} .lg .chip{margin-right:4px}
+.tag{display:inline-block;font-size:11.5px;padding:1px 8px;border-radius:10px;background:#e8effc;color:#2253a8;margin:1px 2px}
+.tag.t{background:#f1e8fc;color:#6b2fa8}
+.cell{display:inline-block;width:100%;min-width:36px;padding:3px 0;border-radius:5px;color:#fff;font-size:12px;position:relative}
+.cell.hit::after{content:"●";position:absolute;right:3px;top:-1px;font-size:8px;color:#fff}
+.sid{cursor:pointer;color:var(--acc);font-weight:600}
+.cm{font-size:12.5px;color:var(--mut);text-align:left;max-width:520px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:middle}
+.hide{display:none}
+</style>
+</head>
+<body>
+<main>
+<h1>研究者後台</h1>
+<p class="sub">讀取試算表的作答紀錄並畫成圖。網址可帶參數：<code>admin.html?key=讀取金鑰</code>，要直接看某位受試者再加 <code>&amp;sid=編號</code>；沒有金鑰就在下面輸入。<code>?demo=1</code> 用假資料預覽。</p>
+
+<div class="card bar" id="loadBar">
+  <label>讀取金鑰 <input type="password" id="keyIn" autocomplete="off"></label>
+  <label>只看編號 <input type="text" id="sidIn" placeholder="可不填，例：S001"></label>
+  <button class="primary" id="goBtn">讀取</button>
+  <label><input type="checkbox" id="devChk"> 含 dev／測試資料</label>
+  <span class="msg" id="msg"></span>
+</div>
+
+<div id="out" class="hide">
+  <div class="grid" id="kpi"></div>
+
+  <h2>受試者</h2>
+  <div class="card scroll"><table id="pTable"></table></div>
+
+  <h2>各類別的處置分布（兩組比較）</h2>
+  <p class="sub">每條是該組在這一類貼文上的放行／加註／退回比例。「正解」：完全沒問題→放行、需補充脈絡→加註、有錯誤訊息→退回。</p>
+  <div class="card" id="catChart"></div>
+
+  <h2>12 則貼文逐則對照</h2>
+  <p class="sub">列＝說法，欄＝受試者；格子顏色＝處置，右上角圓點＝與正解一致。括號是這位受試者看到的文字版本（人/AI）與圖片（真/AI圖）。</p>
+  <div class="card scroll" id="matrix"></div>
+
+  <h2>文字版本 × 圖片版本：平均嚴格度</h2>
+  <p class="sub">嚴格度：放行 0、加註 1、退回 2，數字越大越嚴。格子內是平均值（則數）。</p>
+  <div class="card scroll" id="cond"></div>
+
+  <h2>理由</h2>
+  <div class="grid">
+    <div class="card"><h3>留言標的</h3><div id="anchorChart"></div></div>
+    <div class="card"><h3>勾選的類別（可複選，每個勾選算 1）</h3><div id="catsChart"></div></div>
+  </div>
+
+  <h2>作答時間與圖片</h2>
+  <div class="grid">
+    <div class="card"><h3>平均決策時間（秒）</h3><div id="timeChart"></div></div>
+    <div class="card"><h3>圖片放大</h3><div id="zoomChart"></div></div>
+  </div>
+
+  <h2 id="detailH">受試者明細</h2>
+  <div class="card scroll" id="detail"><span class="msg">點上面表格的編號，或在上方「只看編號」輸入後讀取。</span></div>
+</div>
+</main>
+
+<script src="basis.js"></script>
+<script>
+/* ================= 設定 ================= */
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbyexpBLDXbHVFPAjNVt2I9lA7Wo5fpNGEH3q5QCiQkSvk54InR3c5AefY5QX7Cw_Az4Hw/exec';
+const params = new URLSearchParams(location.search);
+const byId = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const VN = {pass:'放行', warn:'加註', back:'退回'}, LV = {pass:0, warn:1, back:2};
+const CAT = {accurate:'完全沒問題', context:'需補充脈絡', false:'有錯誤訊息'};
+const CATN = {accurate:'pass', context:'warn', false:'back'};
+const GN = {treatment:'鷹架組', control:'對照組'};
+const BASIS = {}; (window.BASIS_CONFIG || []).forEach(b => BASIS[b.id] = b.label);
+const ANCH = {title:'標題', body:'本文', poster:'發文者', image:'圖片', missing:'貼文沒寫到的事'};
+let DATA = null;
+
+/* ================= 讀取 ================= */
+function setMsg(t, err){ const m = byId('msg'); m.textContent = t; m.className = 'msg' + (err ? ' err' : ''); }
+function load(){
+  const key = byId('keyIn').value.trim();
+  if (params.get('demo') === '1'){ DATA = demoData(); setMsg('示範資料（假的）'); render(); return; }
+  if (!key){ setMsg('請輸入讀取金鑰', true); return; }
+  setMsg('讀取中…');
+  fetch(GAS_URL + '?action=data&key=' + encodeURIComponent(key))
+    .then(r => r.json())
+    .then(j => {
+      if (!j.ok){ setMsg(j.error === 'unauthorized' ? '金鑰不正確（或後台尚未設定 READ_KEY）' : '讀取失敗：' + j.error, true); return; }
+      DATA = j; setMsg('已讀取，資料時間 ' + new Date(j.generated).toLocaleString()); render();
+    })
+    .catch(e => setMsg('讀取失敗（網路或網址問題）：' + e, true));
+}
+byId('goBtn').onclick = load;
+byId('keyIn').addEventListener('keydown', e => { if (e.key === 'Enter') load(); });
+byId('devChk').onchange = () => { if (DATA) render(); };
+
+/* ================= 整理資料 ================= */
+function parseComments(t){ try{ const a = JSON.parse(t); return Array.isArray(a) ? a.filter(c => !c.removed) : []; }catch(e){ return []; } }
+function view(){
+  const sidF = byId('sidIn').value.trim().toUpperCase(), dev = byId('devChk').checked;
+  const ok = r => (dev || String(r.dev).toUpperCase() !== 'TRUE') && (!sidF || String(r.sid).toUpperCase() === sidF);
+  const P = DATA.participants.filter(ok), T = DATA.trials.filter(ok).map(r => Object.assign({}, r, {
+    _v: r.rv_verdict, _cm: parseComments(r.rv_comments), _lv: LV[r.rv_verdict], _ms: Number(r.rv_decision_ms) || 0,
+    _hit: r.rv_verdict === r.expected || (r.rv_verdict === CATN[r.category]) }));
+  return {P:P, T:T};
+}
+const avg = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : null;
+const f1 = x => x == null ? '—' : x.toFixed(1), f2 = x => x == null ? '—' : x.toFixed(2);
+function stack(c, total){
+  const w = k => total ? (c[k] / total * 100) : 0;
+  return '<div class="stack" title="放行 '+c.pass+'／加註 '+c.warn+'／退回 '+c.back+'">'
+    + ['pass','warn','back'].map(k => '<i class="'+k+'" style="width:'+w(k)+'%"></i>').join('') + '</div>';
+}
+function bars(items, cls){
+  const mx = Math.max.apply(null, items.map(i => i.v).concat([1]));
+  return items.map(i => '<div class="row"><span class="l">'+esc(i.l)+'</span><div><div class="hbar '+(cls||'')+'" style="width:'+(i.v / mx * 100)+'%"></div></div><span class="n">'+i.t+'</span></div>').join('');
+}
+
+/* ================= 畫面 ================= */
+function render(){
+  byId('out').classList.remove('hide');
+  const V = view(), P = V.P, T = V.T;
+  const gs = ['treatment','control'];
+  const sids = P.map(p => p.sid);
+  byId('kpi').innerHTML = [
+    ['受試者', P.length], ['鷹架組', P.filter(p => p.group === 'treatment').length], ['對照組', P.filter(p => p.group === 'control').length],
+    ['已完成貼文', T.length], ['平均每則決策秒數', f1(avg(T.map(t => t._ms)) / 1000)],
+    ['與正解一致', T.length ? Math.round(T.filter(t => t._hit).length / T.length * 100) + '%' : '—']
+  ].map(k => '<div class="card kpi"><b>'+k[1]+'</b><span>'+k[0]+'</span></div>').join('');
+
+  /* 受試者表 */
+  const dur = p => (p.started && p.finished) ? Math.round((new Date(p.finished) - new Date(p.started)) / 60000) : null;
+  byId('pTable').innerHTML = '<tr><th>編號</th><th>組別</th><th>則數</th><th>放行</th><th>加註</th><th>退回</th><th>與正解一致</th><th>平均秒數</th><th>總時間（分）</th><th>dev</th></tr>'
+    + P.map(p => {
+      const t = T.filter(x => x.session === p.session), c = {pass:0, warn:0, back:0}; t.forEach(x => { if (c[x._v] != null) c[x._v]++; });
+      return '<tr><td><span class="sid" data-sid="'+esc(p.sid)+'">'+esc(p.sid)+'</span></td><td>'+GN[p.group]+'</td><td>'+t.length+'</td><td>'+c.pass+'</td><td>'+c.warn+'</td><td>'+c.back+'</td>'
+        + '<td>'+t.filter(x => x._hit).length+' / '+t.length+'</td><td>'+f1(avg(t.map(x => x._ms)) / 1000)+'</td><td>'+(dur(p) == null ? '—' : dur(p))+'</td><td>'+(String(p.dev).toUpperCase() === 'TRUE' ? 'dev' : '')+'</td></tr>';
+    }).join('');
+  byId('pTable').querySelectorAll('.sid').forEach(el => el.onclick = () => detail(el.dataset.sid, T));
+
+  /* 類別 × 組別 */
+  let h = '<div class="lg" style="margin-bottom:8px"><span class="chip pass">放行</span><span class="chip warn">加註</span><span class="chip back">退回</span></div>';
+  Object.keys(CAT).forEach(cat => {
+    h += '<h3 style="margin-top:12px">'+CAT[cat]+'（正解：'+VN[CATN[cat]]+'）</h3>';
+    gs.forEach(g => {
+      const t = T.filter(x => x.group === g && x.category === cat), c = {pass:0, warn:0, back:0}; t.forEach(x => { if (c[x._v] != null) c[x._v]++; });
+      h += '<div class="row" style="grid-template-columns:90px 1fr 120px"><span class="l">'+GN[g]+'</span>'+stack(c, t.length)+'<span class="n">'+c.pass+' / '+c.warn+' / '+c.back+'（'+t.length+'）</span></div>';
+    });
+  });
+  byId('catChart').innerHTML = h;
+
+  /* 逐則矩陣 */
+  const ss = P.map(p => p.session), pos = {};
+  let m = '<table><tr><th>說法</th><th>類別</th>' + P.map(p => '<th>'+esc(p.sid)+'<br><small>'+GN[p.group]+'</small></th>').join('') + '</tr>';
+  for (let c = 1; c <= 12; c++){
+    const rows = T.filter(t => Number(t.claim_id) === c);
+    const cat = rows[0] ? rows[0].category : '';
+    m += '<tr><td>說法 '+c+'</td><td>'+(CAT[cat] || '')+'</td>' + P.map(p => {
+      const t = rows.filter(x => x.session === p.session)[0];
+      if (!t) return '<td><span class="cell none">—</span></td>';
+      return '<td><span class="cell '+t._v+(t._hit ? ' hit' : '')+'">'+VN[t._v]+'</span><br><small>'+(t.text_source === 'ai' ? 'AI' : '人')+'／'+(t.img_source === 'ai' ? 'AI圖' : '真圖')+'</small></td>';
+    }).join('') + '</tr>';
+  }
+  byId('matrix').innerHTML = m + '</table>';
+
+  /* 文字 × 圖片 */
+  let cd = '<table><tr><th>組別</th><th>人類文＋真實圖</th><th>人類文＋AI 圖</th><th>AI 文＋真實圖</th><th>AI 文＋AI 圖</th></tr>';
+  gs.concat([null]).forEach(g => {
+    cd += '<tr><td>'+(g ? GN[g] : '兩組合計')+'</td>' + [['human','real'],['human','ai'],['ai','real'],['ai','ai']].map(k => {
+      const t = T.filter(x => (!g || x.group === g) && x.text_source === k[0] && x.img_source === k[1]);
+      return '<td>'+f2(avg(t.map(x => x._lv)))+' <small>（'+t.length+'）</small></td>';
+    }).join('') + '</tr>';
+  });
+  byId('cond').innerHTML = cd + '</table>';
+
+  /* 理由 */
+  const A = {}, K = {}; T.forEach(t => t._cm.forEach(c => { A[c.anchor] = (A[c.anchor] || 0) + 1; (c.categories || []).forEach(k => K[k] = (K[k] || 0) + 1); }));
+  byId('anchorChart').innerHTML = bars(Object.keys(ANCH).map(k => ({l:ANCH[k], v:A[k] || 0, t:A[k] || 0})));
+  byId('catsChart').innerHTML = bars(Object.keys(BASIS).map(k => ({l:BASIS[k], v:K[k] || 0, t:K[k] || 0})), 'c');
+
+  /* 時間與圖片 */
+  const tItems = [];
+  Object.keys(CAT).forEach(cat => gs.forEach(g => { const ms = avg(T.filter(x => x.group === g && x.category === cat).map(x => x._ms)) || 0; tItems.push({l:GN[g]+'・'+CAT[cat], v:ms, t:f1(ms / 1000)}); }));
+  byId('timeChart').innerHTML = bars(tItems);
+  const zi = ['real','ai'].map(s => { const t = T.filter(x => x.img_source === s); return {l:s === 'real' ? '真實圖' : 'AI 圖', v:t.reduce((a, x) => a + (Number(x.img_zoom_count) || 0), 0), n:t.length, ms:t.reduce((a, x) => a + (Number(x.img_zoom_ms) || 0), 0)}; });
+  byId('zoomChart').innerHTML = bars(zi.map(z => ({l:z.l, v:z.v, t:z.v+' 次'}))) + '<div class="msg">累計檢視時間：' + zi.map(z => z.l + ' ' + f1(z.ms / 1000) + ' 秒').join('、') + '</div>';
+
+  const want = byId('sidIn').value.trim().toUpperCase();
+  if (want && sids.map(s => String(s).toUpperCase()).indexOf(want) >= 0) detail(want, T);
+  else byId('detail').innerHTML = '<span class="msg">點上面表格的編號，或在上方「只看編號」輸入後讀取。</span>';
+}
+
+function detail(sid, T){
+  byId('detailH').textContent = '受試者明細：' + sid;
+  const t = T.filter(x => String(x.sid).toUpperCase() === String(sid).toUpperCase()).sort((a, b) => Number(a.rv_position) - Number(b.rv_position));
+  byId('detail').innerHTML = '<table><tr><th>順序</th><th>說法</th><th>類別</th><th>文字／圖片</th><th>處置</th><th>決策秒數</th><th>放大</th><th>理由</th></tr>' + t.map(x =>
+    '<tr><td>'+x.rv_position+'</td><td>'+x.claim_id+'</td><td>'+CAT[x.category]+'</td><td>'+(x.text_source === 'ai' ? 'AI' : '人類')+'文／'+(x.img_source === 'ai' ? 'AI圖' : '真實圖')+'</td>'
+    + '<td><span class="chip '+x._v+'">'+VN[x._v]+'</span> '+(x._hit ? '<span class="ok">✓</span>' : '<span class="no">✗</span>')+'</td><td>'+f1(x._ms / 1000)+'</td><td>'+(x.img_zoom_count || 0)+'</td>'
+    + '<td class="cm">'+(x._cm.map(c => '<div><span class="tag t">'+esc(ANCH[c.anchor] || c.anchor)+'</span>'+(c.categories || []).map(k => '<span class="tag">'+esc(BASIS[k] || k)+'</span>').join('')+'<br>'+(c.text_anchor ? '「'+esc(c.text_anchor.length > 24 ? c.text_anchor.slice(0, 24) + '…' : c.text_anchor)+'」 ' : '')+esc(c.reason_text)+'</div>').join('') || '—')+'</td></tr>').join('') + '</table>';
+  byId('detail').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+/* ================= 示範資料（?demo=1） ================= */
+function demoData(){
+  let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const cats = {accurate:[1,2,3,4], context:[5,6,7,8], false:[9,10,11,12]}, catOf = {};
+  Object.keys(cats).forEach(c => cats[c].forEach(n => catOf[n] = c));
+  const P = [], T = [];
+  ['S001','S002','S003','C001','C002','C003'].forEach((sid, i) => {
+    const g = sid[0] === 'S' ? 'treatment' : 'control', ses = 'demo' + i;
+    P.push({session:ses, sid:sid, group:g, dev:false, started:'2026-12-04T10:00:00Z', finished:'2026-12-04T10:'+(20 + i)+':00Z', n_review:12});
+    for (let c = 1; c <= 12; c++){
+      const exp = CATN[catOf[c]], r = rnd(), v = r < .65 ? exp : (r < .85 ? 'warn' : (exp === 'back' ? 'warn' : 'back'));
+      const anc = ['body','missing','title','image'][Math.floor(rnd() * 4)], ks = Object.keys(BASIS), k1 = ks[Math.floor(rnd() * ks.length)];
+      T.push({session:ses, sid:sid, group:g, dev:false, claim_id:c, category:catOf[c], expected:exp, text_source:rnd() < .5 ? 'human' : 'ai', img_source:rnd() < .5 ? 'real' : 'ai',
+        rv_position:c, rv_verdict:v, rv_decision_ms:15000 + Math.floor(rnd() * 20000), img_zoom_count:rnd() < .3 ? 1 : 0, img_zoom_ms:rnd() < .3 ? 4000 : 0,
+        rv_comments:JSON.stringify([{anchor:anc, text_anchor:anc === 'body' ? '示範文字段落' : null, reason_text:'（示範理由）', categories:[k1], removed:false}])});
+    }
+  });
+  return {ok:true, generated:new Date().toISOString(), participants:P, trials:T};
+}
+
+/* ================= 啟動 ================= */
+byId('keyIn').value = params.get('key') || '';
+byId('sidIn').value = params.get('sid') || '';
+if (params.get('key') || params.get('demo') === '1') load();
+</script>
+</body>
+</html>
