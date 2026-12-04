@@ -17,42 +17,8 @@
  *   generation    只有 ai 版有：{model,date,prompt,version_picked,of}，只供研究者對照，不顯示在受試者畫面
  *   pending       true＝原文尚未補上，仍是佔位文字，不可正式施測
  *
- * LISTS_CONFIG：兩份清單的唯一設定來源。index.html 只讀這裡，載入時會檢查：
- *   每份清單每個 claim 剛好出現一次；每個類別剛好 2 則 human、2 則 ai。
  */
 window.LISTS_CONFIG = {
-  "LIST_A_human_claims": [
-    1,
-    2,
-    5,
-    6,
-    9,
-    10
-  ],
-  "LIST_A_ai_claims": [
-    3,
-    4,
-    7,
-    8,
-    11,
-    12
-  ],
-  "LIST_B_human_claims": [
-    3,
-    4,
-    7,
-    8,
-    11,
-    12
-  ],
-  "LIST_B_ai_claims": [
-    1,
-    2,
-    5,
-    6,
-    9,
-    10
-  ],
   "claim_category": {
     "accurate": [
       1,

@@ -165,7 +165,7 @@ body.dev-ssr .ssrtag{display:inline}
 .vbtn[disabled]{cursor:default;opacity:.55}
 .vbtn[disabled][aria-pressed="true"]{opacity:1}
 body.dev-ssr .prepcard .rtags{display:flex}
-/* 影片頁（二次審核前） */
+/* 影片頁（審核前） */
 .vpage{display:flex;flex-direction:column;align-items:center;gap:.8rem}
 .vwrap{position:relative;background:#000;border-radius:12px;overflow:hidden}
 .vwrap.port{width:min(100%,45vh);aspect-ratio:9/16}
@@ -369,34 +369,7 @@ mark.note{background:transparent;color:inherit;border-bottom:2px solid rgba(47,1
 .gstat span,.topin .gname{white-space:nowrap}
 @media (max-width:520px){ #statsBox2,.gstats .phase{display:none} .gstats{gap:.8rem} }
 .wrap.duo{max-width:64rem;display:grid;grid-template-columns:minmax(0,1fr) 19rem;gap:1.2rem;align-items:start}
-.wrap.duo > .step:not(#s-review):not(#s-fast){grid-column:1 / -1}
-/* ---------- 第一輪：限時 ---------- */
-.flood{display:inline-flex;align-items:center;gap:.35rem;color:var(--bad);font-weight:500}
-.flood i{width:.45rem;height:.45rem;border-radius:50%;background:var(--bad);animation:pulse 1s infinite}
-@keyframes pulse{50%{opacity:.25}}
-.tbar{height:5px;background:var(--surface-3)}
-.tbar i{display:block;height:100%;width:100%;background:var(--warn);transform-origin:left}
-.tbar.low i{background:var(--bad)}
-.tsec{font-variant-numeric:tabular-nums;font-weight:700;color:var(--warn);min-width:2.2rem;text-align:right}
-.tsec.low{color:var(--bad)}
-.vbtns.fast3{grid-template-columns:repeat(3,1fr)}
-@media (max-width:460px){.vbtns.fast3{grid-template-columns:repeat(3,1fr)}}
-.queue.fastq{overflow:clip}
-.fastq .decide{position:sticky;bottom:0;background:var(--surface);z-index:5;box-shadow:0 -6px 12px -8px rgba(0,0,0,.18)}
-.fastq .tbar{position:sticky;top:0;z-index:5}
-.vbtns.fast3 .vbtn{padding:.85rem .3rem;font-size:.92rem;line-height:1.35}
-.fastq .decide.done{position:static;box-shadow:none}
-.timeup{text-align:center;color:var(--bad);font-weight:700;padding:.6rem 0}
-.conf{display:grid;gap:.5rem}
-.conf .chosen{font-size:.8rem;color:var(--ink-3)}
-.conf .lab{font-size:.88rem;font-weight:500}
-.conf input[type=range]{display:block;width:100%;margin:.2rem 0 0;accent-color:var(--brand)}
-.conf input.untouched::-webkit-slider-thumb{opacity:0}
-.conf input.untouched::-moz-range-thumb{opacity:0}
-.conftick{position:relative;height:1.1rem;margin:0 8px;font-size:.75rem;color:var(--ink-3);font-variant-numeric:tabular-nums}
-.conftick span{position:absolute;top:0;transform:translateX(-50%)}
-.conftick span.on{color:var(--brand);font-weight:700}
-.confends{display:flex;justify-content:space-between;font-size:.72rem;color:var(--ink-3);margin-top:-.1rem}
+.wrap.duo > .step:not(#s-review){grid-column:1 / -1}
 .prevround{font-size:.72rem;color:var(--ink-2)}
 .fitem.removed{opacity:.45}
 .fitem .frm{font-size:.7rem;color:var(--bad)}
@@ -452,9 +425,7 @@ table.mini thead th{color:var(--ink-3);font-weight:500;font-size:.72rem}
   <label><input type="checkbox" id="devSsr" checked> 顯示理由對應的 SSR 面向</label>
   <label>跳到 <select id="devJump"></select></label>
   <button type="button" id="devClear" class="btn">清除此編號的分派</button>
-  <button type="button" id="devListA" class="btn">切到 LIST A</button>
-  <button type="button" id="devListB" class="btn">切到 LIST B</button>
-  <button type="button" id="devSkip" class="btn">跳過第一輪</button>
+  <button type="button" id="devSkip" class="btn">跳過練習</button>
 </div>
 
 <header class="top">
@@ -491,12 +462,7 @@ table.mini thead th{color:var(--ink-3);font-weight:500;font-size:.72rem}
   <section class="step" id="s-setup" hidden>
     <div class="panel setup">
       <h2>施測設定</h2>
-      <p class="hint">調好後複製下面的網址發給受試者。設定都存在網址裡，不同人可以用不同條件。</p>
-      <div class="srow"><b>全部貼文秒數</b><input type="range" id="suAll" min="3" max="60" step="1"><span class="sval" id="suAllV"></span></div>
-      <details id="suEach"><summary>個別調整每則秒數</summary>
-        <div id="suList"></div>
-        <button type="button" class="btn" id="suReset">全部回到上面的秒數</button>
-      </details>
+      <p class="hint">填好管理員編號後複製下面的網址發給受試者（編號第 1 碼 S＝鷹架組、C＝對照組）。</p>
       <div class="srow"><b>管理員編號</b><input type="text" id="suSid" placeholder="可不填，讓受試者自己輸入"></div>
       <div class="surl" id="suUrl"></div>
       <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center">
@@ -512,32 +478,23 @@ table.mini thead th{color:var(--ink-3);font-weight:500;font-size:.72rem}
     <div class="panel">
       <h2>你是這個社團的審核管理員</h2>
       <p>「台灣綠能生活討論區」有一萬兩千多位成員，來自全台各地，有住在南部沿海的養殖戶，也有關心電價、環境與食品安全的一般民眾。成員或粉專想在社團發文，都要先經過管理團隊審核，今晚輪到你值班。</p>
-      <p>「漁電共生」是在魚塭上方架設太陽能光電板，讓同一塊地可以一邊養殖水產、一邊發電。這個話題今天突然延燒，大量貼文同時湧進來，每一則你<span class="tl-same">只有 <b class="tlimit">10</b> 秒</span><span class="tl-var" hidden>只有幾秒鐘</span>可以決定：</p>
+      <p>「漁電共生」是在魚塭上方架設太陽能光電板，讓同一塊地可以一邊養殖水產、一邊發電。這個話題今天突然延燒，大量貼文同時湧進來，每一則都請你照自己的判斷決定，不限時間：</p>
       <div class="crit-slot"></div>
-      <p>時間到還沒決定的就先跳過。</p>
-      <p>每做一個決定，拉一下你對這個決定有多少把握。</p>
       <p>放行的貼文會立刻出現在社團動態。貼文來源很多元，其中也有 AI 生成的內容，就跟一般社群平台一樣。</p>
       <button class="btn primary" id="btnBrief">開始</button>
     </div>
   </section>
 
-  <!-- 第一輪：快速審核 -->
-  <section class="step" id="s-fast" hidden>
-    <div class="counter" id="fsCount"></div>
-    <div class="progress"><i id="fsBar"></i></div>
-    <div id="fsStage"></div>
-  </section>
-
-  <!-- 第一輪結束 -->
+  <!-- 審核前練習 -->
   <section class="step" id="s-mid" hidden>
     <!-- 第二輪前練習（鷹架組＝預防接種，對照組＝版規練習；由 renderPrep() 渲染），完成後才顯示下方的開始鈕 -->
     <div id="m-scaffold"></div>
     <div class="panel" id="midPanel" hidden>
-      <h2>湧入的貼文暫時告一段落</h2>
-      <p>現在有時間把剛剛的 12 則重新看一遍，這次不限時間。你可以維持剛才的決定，也可以改變。</p>
+      <h2>練習完成</h2>
+      <p>接下來開始審核今晚的 12 則貼文，不限時間。</p>
       <div class="crit-slot"></div>
-      <p>放行與加註提醒後放行的貼文會出現在社團，加註的下方附上你選的提醒；退回的貼文不會出現，作者會收到你寫的理由，已放行的會從社團動態移除。</p>
-      <button class="btn primary" id="btnMid">開始二次審核</button>
+      <p>放行與加註提醒後放行的貼文會出現在社團，加註的下方附上你選的提醒；退回的貼文不會出現，作者會收到你寫的理由。</p>
+      <button class="btn primary" id="btnMid">開始審核</button>
     </div>
   </section>
 
@@ -585,25 +542,21 @@ table.mini thead th{color:var(--ink-3);font-weight:500;font-size:.72rem}
 <script src="basis.js"></script>
 <script>
 /* ================= 施測設定 =================
-   GAS_URL：Google Apps Script 網頁應用程式網址（部署後貼上，見 README）
-   FAST_SEC：第一輪每則預設秒數。施測條件都用網址參數設定，研究者可開 ?setup=1 用滑桿產生網址：
-     t=15            全部貼文 15 秒（3–120）
-     tp=7:6,19:20    個別貼文秒數（貼文 id:秒數），沒列到的用 t
-     （組別與清單由管理員編號決定，不再用網址參數） */
-/* v2-redesign 分支一律送到開發用試算表（不含正式施測的網址）；正式上線前再另行指定 */
+   GAS_URL：Google Apps Script 網頁應用程式網址（部署後貼上，見 README）。
+   組別由管理員編號第 1 碼決定（S＝鷹架組、C＝對照組）；貼文版本與圖片、呈現順序由編號當亂數種子分配。 */
+/* release 分支：目前仍送到開發用試算表；正式施測前要換成正式試算表的網址（Code_formal.gs 部署後） */
 const GAS_URL_DEV = 'https://script.google.com/macros/s/AKfycbwYJyGVa9kgx2z5wVMI6NeecsDu6l-PX1qLK_3MpmUdN_g6OD-x8bRRYJOOQHzFkdWmnA/exec';
 const GAS_URL = GAS_URL_DEV;
-const FAST_SEC = 10;
-const STUDY = 'fish12_v2_dev';
+const STUDY = 'fish12_formal_v1';
 /* ================= 素材 =================
    poster：發文者類型依原始素材來源配對（媒體／機關／公會粉專、個人轉傳）
    kind：page＝粉絲專頁，person＝個人帳號 */
-/* 貼文資料在 posts.js（24 篇）；每位受試者依清單 A／B 只看 12 篇。?list=A／B 可指定 */
+/* 貼文資料在 posts.js（24 篇＝12 說法 × 人類文／AI 文）；每位受試者依管理員編號分配，每個說法只看 1 篇（共 12 篇） */
 const ALL_POSTS = window.POSTS_CONFIG || [];
 const LISTS = window.LISTS_CONFIG || {};   /* 兩份清單的唯一設定來源（posts.js）；其他地方一律讀這裡，不自己算 */
-let LIST = null;
 let ASSIGN_SRC = 'code';   /* 這次分派：code＝由管理員編號決定、restored＝讀回同編號的進度、dev_url＝dev 網址覆蓋 */
-const POSTS = [];   /* 依 LIST 在 applyList() 內填入（受試者按開始後才決定清單） */
+const POSTS = [];   /* 依管理員編號在 applyAssignment() 內填入（12 篇，依說法編號排序） */
+const PRES = [];    /* 呈現順序（post id，12 則全部隨機，種子＝管理員編號） */
 /* ---------- 圖片（1204 第 14 段）：每個說法有真實圖與 AI 圖兩個檔案（posts.js 的 CLAIM_IMAGES），每人每則只顯示一張 ----------
    分配規則：三類（accurate／context／false）各自處理；每類裡，人類文 2 則隨機 1 則真實圖＋1 則 AI 圖，AI 文 2 則也一樣。
    亂數種子＝管理員編號（同編號重整後不變，研究者可重算）。 */
@@ -613,7 +566,6 @@ ALL_POSTS.forEach(function(p){
   p.img_real = c.img_real || null; p.img_ai = c.img_ai || null; p.img_note = c.img_note || '';
   p.img_source = null; p.img_file = null;
 });
-let IMG_SEED = 'DEV';
 function hashSeed(s){
   let h = 1779033703 ^ s.length;
   for (let i = 0; i < s.length; i++){ h = Math.imul(h ^ s.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); }
@@ -621,24 +573,14 @@ function hashSeed(s){
   return (h ^ (h >>> 16)) >>> 0;
 }
 function mulberry32(a){ return function(){ a |= 0; a = (a + 0x6D2B79F5) | 0; let x = Math.imul(a ^ (a >>> 15), 1 | a); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; }
-function assignImages(seed){
-  const rnd = mulberry32(hashSeed(String(seed)));
-  ['accurate','context','false'].forEach(function(cat){
-    ['human','ai'].forEach(function(src){
-      const ps = POSTS.filter(function(p){ return p.category === cat && p.source === src; }).sort(function(a,b){ return a.claim_id - b.claim_id; });
-      for (let i = ps.length - 1; i > 0; i--){ const j = Math.floor(rnd() * (i + 1)); const x = ps[i]; ps[i] = ps[j]; ps[j] = x; }
-      ps.forEach(function(p, i){ p.img_source = (i % 2 === 0) ? 'real' : 'ai'; p.img_file = p.img_source === 'ai' ? p.img_ai : p.img_real; });
-    });
-  });
-}
-/* 貼文圖片（兩輪共用）：寬度同貼文卡片、維持原比例；點圖或「放大」按鈕開燈箱。受試者畫面不顯示來源或檔名 */
+/* 貼文圖片：寬度同貼文卡片、維持原比例；點圖或「放大」按鈕開燈箱。受試者畫面不顯示來源或檔名 */
 function imgHtml(p){
   if (!p.img_file) return '';
   return '<div class="pimg" data-pid="'+p.id+'"><img src="'+esc(p.img_file)+'" alt="貼文圖片" draggable="false"><button type="button" class="zoomb" aria-label="放大圖片">放大</button></div>'
     + (DEV ? '<div class="devimgrow"><button type="button" class="devimg" data-pid="'+p.id+'">dev：目前「'+(p.img_source === 'real' ? '真實圖' : 'AI 圖')+'」，點此換成另一張</button></div>' : '');
 }
 const IMGZ = {open:null};
-function imgZoomTarget(){ return cur === 'fast' ? FS.cur : (cur === 'review' ? RV.cur : null); }
+function imgZoomTarget(){ return cur === 'review' ? RV.cur : null; }
 function openZoom(p){
   const tg = imgZoomTarget(); if (!tg || !p || !p.img_file) return;
   closeZoom();
@@ -694,59 +636,53 @@ function now(){ return new Date().toISOString(); }
 function store(k, v){ try{ localStorage.setItem(k, v); }catch(e){} }
 function load(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
 
-/* 組別與清單：已改由管理員編號決定（第 1 碼 S＝鷹架組／C＝控制組，第 2 碼 A／B＝清單），不再隨機抽籤。
-   開始前的暫時值只用來讓頁面能載入；按「開始值班」後以編號為準。網址的 ?group=、?list= 只在 ?dev=1 時有效。 */
+/* 組別：由管理員編號第 1 碼決定（S＝鷹架組／C＝對照組），不再隨機抽籤。
+   開始前的暫時值只用來讓頁面能載入；按「登入」後以編號為準。網址的 ?group= 只在 ?dev=1 時有效。 */
 const MODE = params.get('mode');
 const DEV_GROUP_URL = DEV && (params.get('group') === 'treatment' || params.get('group') === 'control') ? params.get('group') : null;
-const DEV_LIST_URL = DEV && ((params.get('list') || '').toUpperCase() === 'A' || (params.get('list') || '').toUpperCase() === 'B') ? params.get('list').toUpperCase() : null;
 let GROUP = DEV_GROUP_URL || 'control';
 
-function okSec(x){ x = Number(x); return (x >= 3 && x <= 120) ? Math.round(x) : null; }
-const T_SEC = okSec(params.get('t')) || FAST_SEC;
-/* 每則貼文的秒數：tp=7:6,19:20 覆寫個別貼文，其餘用 T_SEC */
-const LIMITS = {};
-let SAME_LIMIT = true;
-function limitMs(id){ return LIMITS[id]*1000; }
-/* 套用清單：就地重建 POSTS、BY、LIMITS（其他程式都持有同一個物件） */
-function applyList(l){
-  LIST = l;
-  POSTS.length = 0;
-  const hum = LISTS['LIST_'+l+'_human_claims'] || [], aiC = LISTS['LIST_'+l+'_ai_claims'] || [];
-  ALL_POSTS.filter(function(p){
-    return (p.source === 'human' && hum.indexOf(p.claim_id) >= 0) || (p.source === 'ai' && aiC.indexOf(p.claim_id) >= 0);
-  }).forEach(function(p){ POSTS.push(p); });
-  Object.keys(BY).forEach(function(k){ delete BY[k]; });
-  Object.keys(LIMITS).forEach(function(k){ delete LIMITS[k]; });
-  POSTS.forEach(function(p){ BY[p.id] = p; LIMITS[p.id] = T_SEC; });
-  (params.get('tp') || '').split(',').forEach(function(s){
-    const kv = s.split(':'), id = Number(kv[0]), sec = okSec(kv[1]);
-    if (BY[id] && sec) LIMITS[id] = sec;
+/* 貼文分配（正式版）：每位受試者 12 則，每個說法出現一次。
+   三類（accurate／context／false）各自處理：每類 4 個說法隨機排序，依序配上 4 種組合
+   （人類文＋真實圖、人類文＋AI 圖、AI 文＋真實圖、AI 文＋AI 圖）→ 人類文 6、AI 文 6、真實圖 6、AI 圖 6，每類每種組合各 1。
+   呈現順序：12 則全部隨機。亂數種子＝管理員編號（mulberry32(hashSeed(編號))，依序：accurate、context、false 類洗牌，再洗呈現順序），重新整理不變。 */
+const COMBOS = [['human','real'], ['human','ai'], ['ai','real'], ['ai','ai']];
+const ASSIGN_PROBLEMS = [];
+function seededShuffle(a, rnd){ a = a.slice(); for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(rnd() * (i + 1)); const x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
+function applyAssignment(seed){
+  const rnd = mulberry32(hashSeed(String(seed)));
+  const cat = LISTS.claim_category || {};
+  ALL_POSTS.forEach(function(p){ p.img_source = null; p.img_file = null; });
+  POSTS.length = 0; PRES.length = 0; ASSIGN_PROBLEMS.length = 0;
+  ['accurate','context','false'].forEach(function(c){
+    seededShuffle((cat[c] || []).slice().sort(function(a,b){ return a - b; }), rnd).forEach(function(cl, i){
+      const cb = COMBOS[i % COMBOS.length];
+      const p = ALL_POSTS.filter(function(x){ return x.claim_id === cl && x.source === cb[0]; })[0];
+      if (!p){ ASSIGN_PROBLEMS.push('找不到說法 '+cl+' 的 '+cb[0]+' 版'); return; }
+      p.img_source = cb[1]; p.img_file = cb[1] === 'ai' ? p.img_ai : p.img_real;
+      POSTS.push(p);
+    });
   });
-  const vals = POSTS.map(function(p){ return LIMITS[p.id]; });
-  SAME_LIMIT = vals.every(function(x){ return x === vals[0]; });
-  document.querySelectorAll('.tl-same').forEach(function(el){ el.hidden = !SAME_LIMIT; });
-  document.querySelectorAll('.tl-var').forEach(function(el){ el.hidden = SAME_LIMIT; });
-  assignImages(IMG_SEED);
+  seededShuffle(POSTS, rnd).forEach(function(p){ PRES.push(p.id); });
+  POSTS.sort(function(a, b){ return a.claim_id - b.claim_id; });
+  Object.keys(BY).forEach(function(k){ delete BY[k]; });
+  POSTS.forEach(function(p){ BY[p.id] = p; });
+  if (POSTS.length !== 12) ASSIGN_PROBLEMS.push('分配結果有 '+POSTS.length+' 則（應為 12）');
+  if (POSTS.filter(function(p){ return p.source === 'human'; }).length !== 6 || POSTS.filter(function(p){ return p.img_source === 'real'; }).length !== 6) ASSIGN_PROBLEMS.push('人類文／真實圖不是各 6 則');
+  ASSIGN_PROBLEMS.forEach(function(e){ console.error('[分配] ' + e); });
 }
-/* 載入檢查：清單與貼文設定要符合設計（每份清單每個 claim 一次；每類 2 human＋2 ai），否則 console 報錯、dev 畫面警告 */
+/* 載入檢查：貼文設定要符合設計（每類 4 個說法；24 篇＝12 說法 × 人類／AI），否則 console 報錯、dev 畫面警告 */
 function checkConfig(){
   const bad = [], cat = LISTS.claim_category || {}, EXP = {accurate:'pass', context:'warn', false:'back'};
   const catOf = {}; Object.keys(cat).forEach(function(c){ cat[c].forEach(function(n){ catOf[n] = c; }); });
   for (let n = 1; n <= 12; n++) if (!catOf[n]) bad.push('claim '+n+' 沒有指定類別');
-  ['A','B'].forEach(function(l){
-    const hum = LISTS['LIST_'+l+'_human_claims'] || [], aiC = LISTS['LIST_'+l+'_ai_claims'] || [];
-    const all = hum.concat(aiC).sort(function(a,b){ return a-b; });
-    if (all.join(',') !== '1,2,3,4,5,6,7,8,9,10,11,12') bad.push('LIST_'+l+' 的 claim 沒有「每個剛好出現一次」：'+all.join(','));
-    Object.keys(cat).forEach(function(c){
-      const h = cat[c].filter(function(n){ return hum.indexOf(n) >= 0; }).length, a = cat[c].filter(function(n){ return aiC.indexOf(n) >= 0; }).length;
-      if (h !== 2 || a !== 2) bad.push('LIST_'+l+' 的 '+c+' 類是 '+h+' 則 human、'+a+' 則 ai（應各 2）');
-    });
-  });
+  Object.keys(cat).forEach(function(c){ if (cat[c].length !== 4) bad.push(c+' 類有 '+cat[c].length+' 個說法（應為 4）'); });
   const seen = {};
   ALL_POSTS.forEach(function(p){
     const k = p.claim_id+'/'+p.source; seen[k] = (seen[k] || 0) + 1;
     if (catOf[p.claim_id] !== p.category) bad.push('貼文 '+p.id+' 的類別 '+p.category+' 與 claim_category 不符');
     if (EXP[p.category] !== p.expected) bad.push('貼文 '+p.id+' 的 expected 與類別不符');
+    if (!p.img_real || !p.img_ai) bad.push('貼文 '+p.id+' 缺圖片路徑');
   });
   for (let n = 1; n <= 12; n++) ['human','ai'].forEach(function(s){ if (seen[n+'/'+s] !== 1) bad.push('claim '+n+' 的 '+s+' 版有 '+(seen[n+'/'+s] || 0)+' 篇（應為 1）'); });
   if (ALL_POSTS.length !== 24) bad.push('貼文共 '+ALL_POSTS.length+' 篇（應為 24）');
@@ -754,28 +690,21 @@ function checkConfig(){
 }
 const CONFIG_PROBLEMS = checkConfig();
 const PENDING_POSTS = ALL_POSTS.filter(function(p){ return p.pending; });
-if (CONFIG_PROBLEMS.length) console.error('【清單／貼文設定有問題】\n'+CONFIG_PROBLEMS.join('\n'));
+if (CONFIG_PROBLEMS.length) console.error('【貼文設定有問題】\n'+CONFIG_PROBLEMS.join('\n'));
 if (PENDING_POSTS.length) console.warn('【還有待補的貼文，不能正式施測】'+PENDING_POSTS.map(function(p){ return p.post_code+'（claim '+p.claim_id+' '+p.source+'）'; }).join('、'));
-applyList(DEV_LIST_URL || 'A');   /* 暫時值；按開始後由管理員編號決定 */
+applyAssignment('DEV');   /* 暫時值；按登入後由管理員編號決定 */
 
 const SCAFFOLD_VERSION = 'scaffold_v3_1202';  /* 鷹架與對照組練習／輔助欄內容版本 */
 const R = {
   study:STUDY, session:Date.now().toString(36)+Math.random().toString(36).slice(2,8),
-  sid:null, scaffold_version:SCAFFOLD_VERSION, half_version:null, half_card_seen:false, group:GROUP, list:LIST, started:null, finished:null, assign_persisted:null, assign_source:null, assigned_at:null, reloads:[],
+  sid:null, scaffold_version:SCAFFOLD_VERSION, group:GROUP, started:null, finished:null, assign_persisted:null, assign_source:null, assigned_at:null, reloads:[],
   device:{w:window.innerWidth, h:window.innerHeight, ua:navigator.userAgent},
-  stage_times:{}, fast_time_limit_ms:T_SEC*1000, fast_time_limits:LIMITS,
-  fast_order:null, fast:[], review_order:null, review:[]
+  stage_times:{}, review_order:null, review:[]
 };
 function save(){
   if (!R.sid) return;
-  const fc = (cur === 'fast' && FS.cur) ? {id:FS.cur.id, position:FS.cur.position, shown_at:FS.cur.shown_at, limit_ms:FS.cur.limit_ms} : null;
-  store(STUDY+'_'+R.session, JSON.stringify({R:R, step:cur, fs_cur:fc}));
+  store(STUDY+'_'+R.session, JSON.stringify({R:R, step:cur}));
 }
-/* 指導語的秒數：各則相同就寫數字，不同就寫「幾秒鐘」 */
-document.querySelectorAll('.tlimit').forEach(function(el){ el.textContent = T_SEC; });
-document.querySelectorAll('.tl-same').forEach(function(el){ el.hidden = !SAME_LIMIT; });
-document.querySelectorAll('.tl-var').forEach(function(el){ el.hidden = SAME_LIMIT; });
-
 /* ================= 社團經營回饋 =================
    回饋只跟「有沒有放行」有關，與正確性、撰寫來源無關：
    放行與加註同一個分布，退回不扣成員（只漲不跌、含背景雜訊），
@@ -906,9 +835,9 @@ document.addEventListener('click', function(e){
 });
 
 /* ================= 流程 ================= */
-const STEPS = ['start','brief','fast','mid','review','debrief','end'];  /* setup 是研究者頁，不在流程內 */
+const STEPS = ['start','brief','mid','review','debrief','end'];  /* setup 是研究者頁，不在流程內 */
 const WIDE = [];
-const PHASE = {fast:'第一輪', mid:'二次審核前', review:'二次審核'};
+const PHASE = {mid:'審核前', review:'審核'};
 let cur = 'start';
 function go(step, resume){
   closeZoom();
@@ -916,25 +845,23 @@ function go(step, resume){
   cur = step;
   byId('s-'+step).hidden = false;
   byId('wrap').classList.toggle('wide', WIDE.indexOf(step) >= 0);
-  const duo = step === 'fast' || step === 'review';
+  const duo = step === 'review';
   byId('wrap').classList.toggle('duo', duo);
   byId('feedPanel').hidden = !duo;
   const showStats = false;  /* v2：不顯示成員數與互動數字 */
   ['statsBox','statsBox2','statsBox3'].forEach(function(id){ byId(id).hidden = !showStats; });
-  if (step === 'fast') commStart();
+  if (step === 'review') commStart();
   if (step === 'end'){ commStop(); if (!R.finished) R.finished = now(); }
   byId('phase').textContent = PHASE[step] || '';
   if (!(resume && R.stage_times[step])) R.stage_times[step] = now();   /* 重新整理後接續：保留原本的進入時間 */
   if (DEV){ byId('devJump').value = step; if (window.updateDevInfo) window.updateDevInfo(); }
   window.scrollTo({top:0});
-  if (step === 'fast') fsStart();
   if (step === 'mid') renderPrep();
   if (step === 'review') rvStart();
   if (step === 'debrief') renderDebrief();
   if (step === 'end') renderEnd();
   save();
-  /* 第一輪結束先送一次（中途離開也留得到第一輪），完成時再送完整版（試算表以 session 覆寫） */
-  if (step === 'mid') upload('fast_done');
+  /* 完成時送出完整紀錄（試算表以 session 覆寫） */
   if (step === 'end') upload('complete');
 }
 
@@ -948,52 +875,46 @@ function storageOk(){
   catch(e){ return false; }
 }
 function assignKey(sid){ return STUDY+'_assign_'+sid; }
-function applyAssign(group, list){
+function applyAssign(group, sid){
   GROUP = group; R.group = group;
-  applyList(list); R.list = list;
+  applyAssignment(sid);
   if (DEV && byId('devGroup')) byId('devGroup').value = group;
 }
 function saveAssign(){
   if (DEV || !R.assign_persisted || !R.sid) return;   /* dev 不寫入正式分派紀錄 */
-  store(assignKey(R.sid), JSON.stringify({group:R.group, list:R.list, session:R.session, assigned_at:R.assigned_at}));
+  store(assignKey(R.sid), JSON.stringify({group:R.group, session:R.session, assigned_at:R.assigned_at}));
 }
 function markFinished(){
   if (DEV) return;
   const a = jget(assignKey(R.sid));
   if (a){ a.finished = now(); store(assignKey(R.sid), JSON.stringify(a)); }
 }
-/* 從 localStorage 的進度接續：第一輪正在計時的那一則記為 timeout（reason:'reload'），第二輪寫到一半的從該則重做 */
+/* 從 localStorage 的進度接續：審核寫到一半的從該則重做 */
 function resumeFrom(saved, c){
   const step = saved.step || 'brief';
   Object.keys(R).forEach(function(k){ delete R[k]; });
   Object.assign(R, saved.R);
-  if (R.group !== c.group || R.list !== c.list) console.error('存起來的進度與管理員編號不一致，以編號為準：', R.group, R.list, '→', c.group, c.list);
-  R.group = c.group; R.list = c.list; R.sid = c.sid;
-  GROUP = R.group; IMG_SEED = c.sid; applyList(R.list);
-  R.fast_time_limits = LIMITS;
+  if (R.group !== c.group) console.error('存起來的進度與管理員編號不一致，以編號為準：', R.group, '→', c.group);
+  R.group = c.group; R.sid = c.sid;
+  GROUP = R.group; applyAssignment(c.sid);
   R.assign_persisted = true;
   R.reloads = (R.reloads || []).concat([{at:now(), step:step}]);
-  if (step === 'fast' && saved.fs_cur && R.fast_order && R.fast_order[R.fast.length] === saved.fs_cur.id){
-    R.fast.push({id:saved.fs_cur.id, position:saved.fs_cur.position, shown_at:saved.fs_cur.shown_at, limit_ms:saved.fs_cur.limit_ms,
-      verdict:'timeout', rt_ms:null, confidence:null, conf_ms:null, conf_adjust:0, reason:'reload'});
-  }
   /* 重建社團動態（不重複寫入 R.community） */
   const keep = R.community || {released:[]};
   R.community = {released:[]};
   COMM.running = true;
-  R.fast.forEach(function(f){ if (f.verdict === 'pass' || f.verdict === 'warn') releasePost(BY[f.id], f.verdict, []); });
   R.review.forEach(function(r){ applyFinal(BY[r.id], r.verdict, [], (r.comments || []).filter(function(c){ return !c.removed; }).map(function(c){ return c.reason_text; }).join('；')); });
   R.community = keep;
   byId('sidInput').value = R.sid;
   go(step === 'start' ? 'brief' : step, true);
 }
-/* 管理員編號：第 1 碼 S＝鷹架組／C＝控制組，第 2 碼 A／B＝清單，第 3 碼 1／2＝第二輪前後半版本（1202 起），第 4 碼之後不限；轉大寫、去前後空白。不合格回傳 null */
+/* 管理員編號：第 1 碼 S＝鷹架組／C＝對照組；第 2 碼之後任意字元（不再決定清單或版本），至少 3 碼；轉大寫、去前後空白。不合格回傳 null */
 function parseCode(raw){
   const sid = String(raw || '').trim().toUpperCase();
   if (sid.length < 3) return null;
-  const g = {S:'treatment', C:'control'}[sid.charAt(0)], l = sid.charAt(1), h = sid.charAt(2);
-  if (!g || (l !== 'A' && l !== 'B') || (h !== '1' && h !== '2')) return null;
-  return {sid:sid, group:g, list:l, half:parseInt(h, 10)};
+  const g = {S:'treatment', C:'control'}[sid.charAt(0)];
+  if (!g) return null;
+  return {sid:sid, group:g};
 }
 byId('btnStart').onclick = function(){
   const msg = byId('startMsg'); msg.textContent = '';
@@ -1002,34 +923,32 @@ byId('btnStart').onclick = function(){
   byId('sidInput').value = c.sid;
   const sid = c.sid;
   /* dev 才允許用網址覆蓋（資料標記 assign_source:'dev_url'） */
-  const grp = DEV_GROUP_URL || c.group, lst = DEV_LIST_URL || c.list;
-  IMG_SEED = sid;
-  const overridden = grp !== c.group || lst !== c.list;
+  const grp = DEV_GROUP_URL || c.group;
+  const overridden = grp !== c.group;
   const persist = storageOk();
   const a = (persist && !DEV) ? jget(assignKey(sid)) : null;
   if (a){
     if (a.finished){ msg.textContent = '這個編號已完成作答，不能重複作答。如有疑問請洽研究人員。'; return; }
-    if (a.group !== c.group || a.list !== c.list) console.error('存起來的分派與管理員編號不一致，以編號為準：', a.group, a.list, '→', c.group, c.list);
+    if (a.group !== c.group) console.error('存起來的分派與管理員編號不一致，以編號為準：', a.group, '→', c.group);
     ASSIGN_SRC = 'restored';
-    applyAssign(c.group, c.list);
+    applyAssign(c.group, sid);
     const saved = jget(STUDY+'_'+a.session);
     if (saved && saved.R && saved.R.sid === sid){ R.assign_source = 'code'; resumeFrom(saved, c); return; }
     R.session = a.session; R.assigned_at = a.assigned_at;
   } else {
-    applyAssign(grp, lst);
+    applyAssign(grp, sid);
     ASSIGN_SRC = overridden ? 'dev_url' : 'code';
     R.assigned_at = now();
   }
   R.assign_source = overridden ? 'dev_url' : 'code';
   R.sid = sid;
-  R.half_version = c.half;
   R.assign_persisted = persist;
   R.started = now();
   saveAssign();
   go('brief');
 };
 
-byId('btnBrief').onclick = function(){ go('fast'); };
+byId('btnBrief').onclick = function(){ go('mid'); };
 byId('btnMid').onclick = function(){
   if (R.prep && R.prep.outro_ms === null) R.prep.outro_ms = Math.round(performance.now() - PREP.stageAt);
   go('review');
@@ -1039,111 +958,7 @@ window.addEventListener('beforeunload', function(e){
   if (R.started && cur !== 'end' && cur !== 'start' && !DEV){ e.preventDefault(); e.returnValue = ''; }
 });
 
-/* ================= 第一輪：限時快速審核 =================
-   每則 10 秒，放行／加註提醒後放行／退回（與第二輪相同的三種處置）；
-   決定後計時停止，拉滑桿評信心（1–5，不限時）。第一輪不勾理由，理由只在第二輪收集。
-   時間到未決定記為 timeout，不評信心。鷹架不在這一輪出現。 */
-const FS = { order:null, i:0, cur:null, raf:null, deadline:0 };
-function fsStart(){
-  if (FS.order) return;
-  FS.order = R.fast_order ? R.fast_order.slice() : shuffled(POSTS).map(function(p){ return p.id; });   /* 重新整理後接續：沿用原順序 */
-  R.fast_order = FS.order.slice();
-  FS.i = R.fast.length;
-  fsRender();
-}
-function fsRender(){
-  closeZoom();
-  if (FS.i >= FS.order.length){ go('mid'); return; }
-  const p = BY[FS.order[FS.i]];
-  const left = FS.order.length - FS.i;
-  byId('fsCount').innerHTML = '<span class="flood"><i></i>新貼文持續送審中</span>　待審 '+left+' 則';
-  byId('fsBar').style.width = (FS.i/FS.order.length*100)+'%';
-  FS.cur = { id:p.id, position:FS.i+1, shown_at:now(), t0:performance.now(), limit_ms:limitMs(p.id) };
-  byId('fsStage').innerHTML =
-    '<div class="queue fastq">'
-    + '<div class="tbar" id="fsTbar"><i></i></div>'
-    + devLabel(p)
-    + '<div class="qhead"><span>待審貼文</span><span class="right tsec" id="fsSec">'+LIMITS[p.id]+'</span></div>'
-    + '<div class="ph">'+avHtml(p)+'<div class="pm"><div class="pn">'+esc(p.poster.name)+'</div><div class="ps">'+posterSub(p)+'</div></div></div>'
-    + rtagsHtml(p) + pendingTag(p)
-    + '<div class="pb"><b>'+esc(p.title)+'</b>'+esc(p.body)+'</div>'
-    + imgHtml(p)
-    + '<div class="decide" id="fsDecide">'
-    +   '<div class="vbtns fast3">'
-    +     '<button class="vbtn pass" data-v="pass">'+CRITERIA.pass.label+'<small>'+CRITERIA.pass.short+'</small></button>'
-    +     '<button class="vbtn warn" data-v="warn">加註提醒<br>後放行<small>'+CRITERIA.warn.short+'</small></button>'
-    +     '<button class="vbtn back" data-v="back">'+CRITERIA.back.label+'<small>'+CRITERIA.back.short+'</small></button>'
-    +   '</div>'
-    + '</div></div>';
-  byId('fsStage').querySelectorAll('.vbtn').forEach(function(b){ b.onclick = function(){ fsDecide(b.dataset.v); }; });
-  FS.deadline = FS.cur.t0 + FS.cur.limit_ms;
-  save();
-  fsTick();
-  window.scrollTo({top:0});
-}
-function fsTick(){
-  const rem = FS.deadline - performance.now();
-  const bar = byId('fsTbar'), sec = byId('fsSec');
-  if (!bar) return;
-  const frac = Math.max(0, rem / FS.cur.limit_ms);
-  bar.firstChild.style.transform = 'scaleX('+frac+')';
-  sec.textContent = Math.max(0, Math.ceil(rem/1000));
-  const low = rem < 3000;
-  bar.classList.toggle('low', low); sec.classList.toggle('low', low);
-  if (rem <= 0){ fsTimeout(); return; }
-  FS.raf = requestAnimationFrame(fsTick);
-}
-function fsStopTimer(){ if (FS.raf) cancelAnimationFrame(FS.raf); FS.raf = null; }
-function fsTimeout(){
-  fsStopTimer(); closeZoom();
-  fsSave({ verdict:'timeout', rt_ms:null, confidence:null, conf_ms:null, conf_adjust:0 });
-  byId('fsDecide').innerHTML = '<div class="timeup">時間到，這則先跳過</div>';
-  setTimeout(fsNext, 1000);
-}
-function fsDecide(v){
-  fsStopTimer(); closeZoom();
-  const rt = Math.round(performance.now() - FS.cur.t0);
-  FS.cur.verdict = v; FS.cur.rt_ms = rt;
-  if (v === 'pass') releasePost(BY[FS.cur.id], 'pass', []);
-  const tConf = performance.now();
-  let adjust = 0;
-  const dec = byId('fsDecide');
-  dec.classList.add('done');
-  dec.innerHTML = '<div class="conf">'
-    + '<p class="chosen">你選了：'+VNAME[v]+'</p>'
-    + '<p class="lab">你對這個決定有多少把握？</p>'
-    + '<input type="range" min="1" max="5" step="1" value="3" class="untouched" id="confR" aria-label="把握程度 1 到 5">'
-    + '<div class="conftick">'+[1,2,3,4,5].map(function(n){ return '<span data-n="'+n+'" style="left:'+((n-1)*25)+'%">'+n+'</span>'; }).join('')+'</div>'
-    + '<div class="confends"><span>完全沒把握</span><span>非常有把握</span></div>'
-    + '<div class="qfoot"><span class="hint" id="confHint"></span><button class="btn primary" id="confOk" disabled>下一則</button></div>'
-    + '</div>';
-  const r = byId('confR');
-  function check(){
-    const slid = !r.classList.contains('untouched');
-    byId('confOk').disabled = !slid;
-    byId('confHint').textContent = slid ? '把握程度：'+r.value : '拉動滑桿';
-    dec.querySelectorAll('.conftick span').forEach(function(t){ t.classList.toggle('on', slid && t.dataset.n === r.value); });
-  }
-  function touched(){ adjust++; r.classList.remove('untouched'); check(); }
-  r.addEventListener('input', touched);
-  r.addEventListener('pointerdown', function(){ if (r.classList.contains('untouched')) touched(); });
-  check();
-  byId('confOk').onclick = function(){
-    if (v === 'warn') releasePost(BY[FS.cur.id], 'warn', []);
-    fsSave({ verdict:v, rt_ms:rt, confidence:Number(r.value), conf_ms:Math.round(performance.now()-tConf), conf_adjust:adjust });
-    fsNext();
-  };
-}
-function fsSave(extra){
-  const rec = Object.assign({ id:FS.cur.id, position:FS.cur.position, shown_at:FS.cur.shown_at, limit_ms:FS.cur.limit_ms,
-  }, imgFields(FS.cur, BY[FS.cur.id]), extra);
-  R.fast.push(rec);
-  save();
-}
-function fsNext(){ FS.i++; fsRender(); }
-function fastOf(id){ return R.fast.filter(function(x){ return x.id === id; })[0] || null; }
-
-/* ================= 二次審核前（prep）＋第二輪輔助欄 =================
+/* ================= 審核前（prep）＋審核輔助欄 =================
    內容版本 SCAFFOLD_VERSION = scaffold_v3_1202（依《平台v2_第14段_鷹架重設計_1202》與《鷹架重設計_決策與規格_1202》）。
    流程：鷹架組 影片 → 練習① → ② → ③ → 結語卡 → 開始二次審核；對照組 影片 → ruleC → ruleB → ruleA → 結語卡。
    鷹架組練習卡：貼文上有淺黃標示（marks），滑入（手機點一下）出現「問句＋一行提示」；判完只給精簡回饋（標籤＋建議＋一句後果）。
@@ -1176,11 +991,11 @@ const PREP_VIDEO = {
 const PREP_CARDS = {
   treatment: {
     outroTitle: "練習完成",
-    outroHtml: '<p>接下來的二次審核，貼文下方會有剛剛那四個問題。不用回答；想看說明可以點開。</p>'
+    outroHtml: '<p>接下來的審核，貼文下方會有剛剛那四個問題。不用回答；想看說明可以點開。</p>'
   },
   control: {
     outroTitle: "練習完成",
-    outroHtml: '<p>接下來開始二次審核。</p>'
+    outroHtml: '<p>接下來開始審核。</p>'
   }
 };
 /* 三層回饋：依貼文類別直接列出：錯誤訊息→退回；需補充脈絡→加註；完全沒問題→放行（1202：退回類的「加註」由 △ 改為 ✗） */
@@ -1257,7 +1072,7 @@ const PREP_ERRORS = [];
     it.marks.forEach(function(m, i){
       const src = m.where === 'poster' ? it.post.poster.name : it.post[m.where];
       if (m.where !== 'missing' && (typeof src !== 'string' || !m.span || src.indexOf(m.span) < 0)) PREP_ERRORS.push(it.key + ' 標示 ' + (i+1) + '：在 ' + m.where + ' 找不到「' + m.span + '」');
-      if (qs.indexOf(m.q) < 0) PREP_ERRORS.push(it.key + ' 標示 ' + (i+1) + '：問句與第二輪不一致「' + m.q + '」');
+      if (qs.indexOf(m.q) < 0) PREP_ERRORS.push(it.key + ' 標示 ' + (i+1) + '：問句與審核頁的問句不一致「' + m.q + '」');
     });
   });
   RULEP.forEach(function(it){
@@ -1622,86 +1437,34 @@ function prepSubmit(){
   };
 }
 
-/* ================= 審核任務（第二輪）=================
-   前 6／後 6（褪除）：管理員編號第 3 碼 1／2 決定分半版本（R.half_version）。版本 1 前半＝說法 {1,3,5,7,9,11}，後半＝{2,4,6,8,10,12}；
-   版本 2 對調。前後半各自內部隨機、分界固定；第 6 則送出後插入過場卡。鷹架組只有前 6 則有四句問句；對照組 12 則都沒有提示欄。
-   理由改為「段落留言式」：選取貼文中的一段（標題／本文／發文者名稱）或點圖片、或按「貼文沒寫到的事」→ 小框寫理由（≥4 字）→ 選類別（可複選，至少 1 個）→ 加入。
-   每則至少 1 條、不設上限。舊的「開放理由＋勾選考慮面向」已移除（欄位保留、填 null）。 */
-const HALF_FIRST = {1:[1,3,5,7,9,11], 2:[2,4,6,8,10,12]};
-const HALF_N = 6, CM_MAX = Infinity, CM_MIN_CHARS = 4;   /* 1203：不設條數上限，只要求至少 1 條 */
-const HALF_ERRORS = [];
-function halfOfClaim(v, c){ return HALF_FIRST[v].indexOf(c) >= 0 ? 1 : 2; }
-function halfVersion(){ return R.half_version === 2 ? 2 : 1; }
-/* 檢查：LIST A／B × 版本 1／2 × 前後半，每半都是 完全沒問題 2、需補充脈絡 2、有錯誤訊息 2；人類 3、AI 3 */
-(function checkHalves(){
-  ['A','B'].forEach(function(L){
-    const hum = LISTS['LIST_'+L+'_human_claims'] || [];
-    [1,2].forEach(function(v){ [1,2].forEach(function(h){
-      const cat = {accurate:0, context:0, false:0}, src = {human:0, ai:0};
-      for (let c = 1; c <= 12; c++){
-        if (halfOfClaim(v, c) !== h) continue;
-        const s = hum.indexOf(c) >= 0 ? 'human' : 'ai';
-        const post = ALL_POSTS.filter(function(p){ return p.claim_id === c && p.source === s; })[0];
-        if (!post){ HALF_ERRORS.push('LIST '+L+' 找不到說法 '+c+' 的 '+s+' 版'); continue; }
-        cat[post.category]++; src[s]++;
-      }
-      if (cat.accurate !== 2 || cat.context !== 2 || cat.false !== 2 || src.human !== 3 || src.ai !== 3)
-        HALF_ERRORS.push('LIST '+L+' 版本 '+v+' 第 '+h+' 半不平衡：'+JSON.stringify(cat)+' '+JSON.stringify(src));
-    }); });
-  });
-  HALF_ERRORS.forEach(function(e){ console.error('[分半] ' + e); });
-})();
-function checkHalfActual(order){
-  [0, 1].forEach(function(h){
-    const part = order.slice(h * HALF_N, (h + 1) * HALF_N).map(function(id){ return BY[id]; });
-    const cat = {accurate:0, context:0, false:0}, src = {human:0, ai:0};
-    part.forEach(function(p){ cat[p.category]++; src[p.source]++; });
-    if (part.length !== HALF_N || cat.accurate !== 2 || cat.context !== 2 || cat.false !== 2 || src.human !== 3 || src.ai !== 3){
-      const m = '這位受試者第 ' + (h + 1) + ' 半不平衡：' + JSON.stringify(cat) + ' ' + JSON.stringify(src);
-      HALF_ERRORS.push(m); console.error('[分半] ' + m);
-    }
-  });
-}
+/* ================= 審核任務（正式版只有這一輪）=================
+   12 則依 PRES（管理員編號種子）的順序呈現；鷹架組每則都有四句問句，對照組沒有提示欄。
+   理由為「段落留言式」：選取貼文中的一段（標題／本文／發文者名稱）或點圖片、或按「貼文沒寫到的事」→ 小框寫理由（≥4 字）→ 選類別（可複選，至少 1 個）→ 加入。
+   每則至少 1 條、不設上限。三種處置都要寫理由才能送出。 */
+const CM_MAX = Infinity, CM_MIN_CHARS = 4;
 const RV = { order:null, i:0, cur:null, post:null, prepIt:null, verdict:null, box:null };
 function rvStart(){
   if (RV.order) return;
-  if (R.review_order) RV.order = R.review_order.slice();
-  else {
-    const v = halfVersion(), first = [], second = [];
-    POSTS.forEach(function(p){ (halfOfClaim(v, p.claim_id) === 1 ? first : second).push(p); });
-    RV.order = shuffled(first).concat(shuffled(second)).map(function(p){ return p.id; });
-  }
+  RV.order = R.review_order ? R.review_order.slice() : PRES.slice();
   R.review_order = RV.order.slice();
-  checkHalfActual(RV.order);
   RV.i = R.review.length;
-  if (RV.i === HALF_N && !R.half_card_seen){ renderHalfCard(); return; }
   rvRender();
-}
-function prevRoundText(id){
-  const f = fastOf(id);
-  if (!f || f.verdict === 'timeout') return '第一輪：時間到未決定';
-  return '第一輪：' + VNAME[f.verdict];
-}
-function renderHalfCard(){
-  byId('rvCount').textContent = '二次審核 '+HALF_N+' / '+RV.order.length; byId('rvBar').style.width = '50%';
-  byId('rvStage').innerHTML = '<div class="panel"><p>已經審完一半，接下來還有 6 則。</p><button class="btn primary" id="halfGo">繼續</button></div>';
-  byId('halfGo').onclick = function(){ R.half_card_seen = true; save(); rvRender(); window.scrollTo({top:0}); };
 }
 function rvRender(){
   closeZoom();
   if (RV.i >= RV.order.length){ go('debrief'); return; }
   const p = BY[RV.order[RV.i]];
-  const firstHalf = RV.i < HALF_N, prompted = GROUP === 'treatment' && firstHalf;
-  byId('rvCount').textContent = '二次審核 '+(RV.i+1)+' / '+RV.order.length;
+  const prompted = GROUP === 'treatment';
+  byId('rvCount').textContent = '審核 '+(RV.i+1)+' / '+RV.order.length;
   byId('rvBar').style.width = (RV.i/RV.order.length*100)+'%';
   RV.verdict = null; RV.box = null; RV.post = p; RV.prepIt = null;
-  RV.cur = { id:p.id, position:RV.i+1, half:(firstHalf ? 1 : 2), prompted:prompted, shown_at:now(), t0:performance.now(), first_click_ms:null,
+  RV.cur = { id:p.id, position:RV.i+1, prompted:prompted, shown_at:now(), t0:performance.now(), first_click_ms:null,
              verdict_changes:[], basis_order: shuffled(BASIS.map(function(b){ return b.id; })),
              aid_kind: prompted ? 'ssr_tips' : null, aid_events:[], comments:[] };
   byId('rvStage').innerHTML =
     '<div class="queue">'
     + devLabel(p)
-    + '<div class="qhead"><span>二次審核</span><span class="right prevround">'+(DEV ? prevRoundText(p.id)+'｜第 '+RV.cur.half+' 半'+(prompted ? '（有問句）' : '') : '')+'</span></div>'
+    + '<div class="qhead"><span>審核</span><span class="right prevround">'+(DEV && prompted ? '（有問句）' : '')+'</span></div>'
     + '<div class="ph">'+avHtml(p)+'<div class="pm"><div class="pn"><span class="pf" data-f="poster">'+cmHtml(p.poster.name, 'poster')+'</span></div><div class="ps">'+posterSub(p)+'</div></div></div>'
     + rtagsHtml(p) + pendingTag(p)
     + '<div class="pb"><b class="pf" data-f="title">'+cmHtml(p.title, 'title')+'</b><span class="pf" data-f="body">'+cmHtml(p.body, 'body')+'</span></div>'
@@ -1975,14 +1738,7 @@ function rvSubmit(){
     aid_open_count: RV.cur.aid_events.filter(function(e){ return e.action === 'open'; }).length,
     aid_opened_keys: RV.cur.aid_events.reduce(function(a,e){ if (e.action === 'open' && a.indexOf(e.key) < 0) a.push(e.key); return a; }, [])
   });
-  const f = fastOf(p.id);
-  rec.stage1_verdict = f ? f.verdict : 'timeout';
-  rec.stage1_confidence = f ? f.confidence : null;
   rec.held = rec.verdict !== 'pass';
-  /* 兩輪都是三種處置：changed＝處置不同；shift＝嚴格度變化（放行 0／加註 1／退回 2，第二輪減第一輪） */
-  const LV = {pass:0, warn:1, back:2};
-  rec.changed = rec.stage1_verdict === 'timeout' ? null : rec.stage1_verdict !== rec.verdict;
-  rec.shift = rec.stage1_verdict === 'timeout' ? null : LV[rec.verdict] - LV[rec.stage1_verdict];
   Object.assign(rec, imgFields(RV.cur, p));
   delete rec.t0;
   R.review.push(rec);
@@ -1990,7 +1746,6 @@ function rvSubmit(){
   save();
   RV.i++;
   window.scrollTo({top:0});
-  if (RV.i === HALF_N && !R.half_card_seen){ renderHalfCard(); return; }
   rvRender();
 }
 
@@ -1999,7 +1754,7 @@ function payload(){
   return JSON.stringify(Object.assign({}, R, {
     basis_config: BASIS,
     prep_truth: prepTruth(),
-    truth: POSTS.map(function(p){ return {id:p.id, post_code:p.post_code, claim_id:p.claim_id, material_code:p.material_code, source:p.source, category:p.category, expected:p.expected, poster_kind:p.poster.kind, img_source:p.img_source, img_file:p.img_file, version_picked:(p.generation ? p.generation.version_picked : null)}; })
+    truth: POSTS.map(function(p){ return {id:p.id, post_code:p.post_code, claim_id:p.claim_id, material_code:p.material_code, text_source:p.source, category:p.category, expected:p.expected, poster_kind:p.poster.kind, img_source:p.img_source, img_file:p.img_file, version_picked:(p.generation ? p.generation.version_picked : null)}; })
   }), null, 2);
 }
 
@@ -2008,35 +1763,28 @@ function payload(){
    trials 表一人 12 列（每則貼文一列，完成時才寫）。失敗時顯示下載／複製備援。 */
 function trialRows(){
   return POSTS.map(function(p){
-    const f = fastOf(p.id) || {}, r = R.review.filter(function(x){ return x.id === p.id; })[0] || {};
+    const r = R.review.filter(function(x){ return x.id === p.id; })[0] || {};
     return {
-      post_id:p.id, post_code:p.post_code, claim_id:p.claim_id, material_code:p.material_code, category:p.category, expected:p.expected, list:LIST, source:p.source, poster_kind:p.poster.kind,
-      fast_position:f.position, fast_verdict:f.verdict, fast_rt_ms:f.rt_ms, fast_confidence:f.confidence,
-      fast_conf_ms:f.conf_ms, fast_conf_adjust:f.conf_adjust,
+      post_id:p.id, post_code:p.post_code, claim_id:p.claim_id, material_code:p.material_code, category:p.category, expected:p.expected, text_source:p.source, poster_kind:p.poster.kind,
+      img_source:p.img_source, img_file:p.img_file,
       rv_position:r.position, rv_verdict:r.verdict,
-      rv_open_reason:r.open_reason, rv_open_len:r.open_reason_len, rv_open_first_key_ms:r.open_first_key_ms, rv_open_done_ms:r.open_done_ms,
-      rv_basis:r.basis ? r.basis.join('|') : null, rv_basis_n:r.basis ? r.basis.length : null, rv_basis_codes:r.basis_codes ? r.basis_codes.join('|') : null, rv_basis_order:(r.basis_order || []).join('|'), rv_basis_toggles:r.basis_toggles,
+      rv_basis_order:(r.basis_order || []).join('|'),
       rv_first_click_ms:r.first_click_ms, rv_decision_ms:r.decision_ms,
       rv_verdict_changes:r.verdict_changes ? r.verdict_changes.length : null,
-      rv_half:r.half, rv_prompted:r.prompted, rv_comments_count:r.comments_count, rv_comments:r.comments ? JSON.stringify(r.comments) : '',
-      changed:r.changed, shift:r.shift,
-      img_source:p.img_source, img_file:p.img_file, img_zoom_count:(f.img_zoom_count || 0) + (r.img_zoom_count || 0), img_zoom_ms:(f.img_zoom_ms || 0) + (r.img_zoom_ms || 0),
-      fast_limit_s:LIMITS[p.id]
+      rv_prompted:r.prompted, rv_comments_count:r.comments_count, rv_comments:r.comments ? JSON.stringify(r.comments) : '',
+      rv_aid_open_count:r.aid_open_count, rv_aid_opened_keys:r.aid_opened_keys ? r.aid_opened_keys.join('|') : null, rv_aid_events:r.aid_events ? JSON.stringify(r.aid_events) : '',
+      img_zoom_count:r.img_zoom_count || 0, img_zoom_ms:r.img_zoom_ms || 0
     };
   });
 }
 function upload(stage){
   if (!/^https:\/\/script\.google\.com\//.test(GAS_URL)){ upDone(false, '尚未設定 GAS_URL'); return Promise.resolve(false); }
-  const done = R.fast.filter(function(x){ return x.verdict !== 'timeout'; });
   const body = JSON.stringify({
-    stage:stage, study:STUDY, scaffold_version:SCAFFOLD_VERSION, half_version:R.half_version, session:R.session, sid:R.sid, group:R.group, list:R.list, mode:MODE || '', assign_source:R.assign_source, dev:DEV,
-    started:R.started, finished:R.finished, time_limit_s:T_SEC,
+    stage:stage, study:STUDY, scaffold_version:SCAFFOLD_VERSION, session:R.session, sid:R.sid, group:R.group, mode:MODE || '', assign_source:R.assign_source, dev:DEV,
+    started:R.started, finished:R.finished,
     n_reloads:(R.reloads || []).length, assign_persisted:R.assign_persisted,
-    n_fast:R.fast.length, n_timeout:R.fast.length - done.length,
-    mean_conf: done.length ? +(done.reduce(function(s,x){ return s + x.confidence; }, 0)/done.length).toFixed(2) : '',
-    n_review:R.review.length, n_changed:R.review.filter(function(x){ return x.changed; }).length,
+    n_review:R.review.length,
     screen:R.device.w+'x'+R.device.h, ua:R.device.ua,
-    time_limits:POSTS.map(function(p){ return p.id+':'+LIMITS[p.id]; }).join(','),
     trials: stage === 'complete' ? trialRows() : null,
     raw: payload()
   });
@@ -2074,12 +1822,6 @@ byId('btnCopy').onclick = function(){
   try{ navigator.clipboard.writeText(payload()).then(function(){ msg.textContent = '已複製'; }, function(){ msg.textContent = '無法複製，請改用下載'; }); }
   catch(e){ msg.textContent = '無法複製，請改用下載'; }
 };
-function fastCell(id){
-  const f = fastOf(id);
-  if (!f) return '—';
-  if (f.verdict === 'timeout') return '<span class="tag un">逾時</span>';
-  return esc(VNAME[f.verdict]) + ' <small>'+(f.rt_ms/1000).toFixed(1)+'s／'+f.confidence+'</small>';
-}
 function renderDebrief(){
   const flawed = POSTS.filter(function(p){ return p.category === 'false'; });
   const ai = POSTS.filter(function(p){ return p.source === 'ai'; });
@@ -2105,54 +1847,25 @@ function renderEnd(){
     const r = R.review.filter(function(x){ return x.id === p.id; })[0];
     if (r){ if (p.category==='false'){ if (r.verdict==='back') hit++; else if (r.verdict==='warn') part++; else miss++; } else { if (r.verdict==='back') fa++; else cr++; } }
     return '<tr><td>#'+p.id+'</td><td>'+'claim '+p.claim_id+'／'+({accurate:'沒問題',context:'需脈絡',false:'有錯誤'})[p.category]+'／'+(p.source==='human'?'人':'AI')+'</td>'
-      + '<td>'+fastCell(p.id)+'</td>'
       + '<td>'+(r ? esc(VNAME[r.verdict])+(r.open_reason?'<br><small>'+esc(r.open_reason)+'｜'+esc((r.basis_codes||[]).join(','))+'</small>':'') : '—')+'</td>'
       + '<td>'+(r ? (r.decision_ms/1000).toFixed(1)+'s' : '')+'</td></tr>';
   }).join('');
   block.innerHTML = '<div class="reveal"><h4>研究者對照（僅 ?dev=1 顯示）</h4>'
-    + '<p style="font-size:.8rem;color:var(--ink-2)">含問題：退回 '+hit+'・加註 '+part+'・放行 '+miss+'（共 '+(hit+part+miss)+'）　正確被退回 '+fa+'/'+(fa+cr)+'　分組：'+(GROUP==='treatment'?'鷹架組':'對照組')+'　秒數 '+(SAME_LIMIT ? T_SEC : POSTS.map(function(p){ return '#'+p.id+'='+LIMITS[p.id]; }).join(' '))+'</p>'
-    + '<div class="tblwrap"><table class="mini"><thead><tr><th>貼文</th><th>實際</th><th>第一輪（秒／把握）</th><th>二次審核</th><th>秒數</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
+    + '<p style="font-size:.8rem;color:var(--ink-2)">含問題：退回 '+hit+'・加註 '+part+'・放行 '+miss+'（共 '+(hit+part+miss)+'）　正確被退回 '+fa+'/'+(fa+cr)+'　分組：'+(GROUP==='treatment'?'鷹架組':'對照組')+'</p>'
+    + '<div class="tblwrap"><table class="mini"><thead><tr><th>貼文</th><th>實際</th><th>審核</th><th>秒數</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
 }
 
 /* ================= 研究者：施測設定（?setup=1） =================
    只產生網址，不改任何預設值；受試者拿到的網址帶著全部條件 */
 function showSetup(){
   go('setup');
-  const all = byId('suAll'), list = byId('suList');
-  const each = {};
-  all.value = T_SEC;
-  POSTS.forEach(function(p){ each[p.id] = LIMITS[p.id]; });
-  byId('suEach').open = !SAME_LIMIT;
-  list.innerHTML = POSTS.map(function(p){
-    return '<div class="sitem" id="si'+p.id+'"><span class="st" title="'+esc(p.title)+'"><small>#'+p.id+' '+({accurate:'沒問題',context:'需脈絡',false:'有錯誤'})[p.category]+'</small>'+esc(p.title)+'</span>'
-      + '<input type="range" min="3" max="60" step="1" data-id="'+p.id+'"><span class="sval"></span></div>';
-  }).join('');
   function url(){
-    const q = new URLSearchParams(), t = Number(all.value);
-    if (t !== FAST_SEC) q.set('t', t);
-    const tp = POSTS.filter(function(p){ return each[p.id] !== t; }).map(function(p){ return p.id+':'+each[p.id]; });
-    if (tp.length) q.set('tp', tp.join(','));
+    const q = new URLSearchParams();
     const sid = byId('suSid').value.trim(); if (sid) q.set('sid', sid);
-    const qs = q.toString().replace(/%3A/g, ':').replace(/%2C/g, ',');
+    const qs = q.toString();
     return location.origin + location.pathname + (qs ? '?'+qs : '');
   }
-  function paint(){
-    byId('suAllV').textContent = all.value+' 秒';
-    list.querySelectorAll('input').forEach(function(r){
-      const id = r.dataset.id; r.value = each[id];
-      r.nextSibling.textContent = each[id]+' 秒';
-      r.parentNode.classList.toggle('diff', each[id] !== Number(all.value));
-    });
-    const u = url(); byId('suUrl').textContent = u; byId('suOpen').href = u; byId('suMsg').textContent = '';
-  }
-  all.oninput = function(){
-    const prev = Number(all.dataset.prev || T_SEC), t = Number(all.value);
-    POSTS.forEach(function(p){ if (each[p.id] === prev) each[p.id] = t; });   /* 跟著全部一起動，個別調過的保留 */
-    all.dataset.prev = t; paint();
-  };
-  all.dataset.prev = T_SEC;
-  list.oninput = function(e){ if (e.target.dataset.id){ each[e.target.dataset.id] = Number(e.target.value); paint(); } };
-  byId('suReset').onclick = function(){ POSTS.forEach(function(p){ each[p.id] = Number(all.value); }); paint(); };
+  function paint(){ const u = url(); byId('suUrl').textContent = u; byId('suOpen').href = u; byId('suMsg').textContent = ''; }
   byId('suSid').oninput = paint;
   byId('suCopy').onclick = function(){
     const msg = byId('suMsg');
@@ -2168,22 +1881,14 @@ if (DEV){
   byId('devbar').hidden = false;
   function updateDevInfo(){
     const sid = R.sid || byId('sidInput').value.trim() || '（尚未輸入）';
-    const src = ASSIGN_SRC === 'restored' ? '由編號決定（讀回進度）' : (ASSIGN_SRC === 'dev_url' || DEV_GROUP_URL || DEV_LIST_URL ? 'dev 網址覆蓋（不寫入分派紀錄）' : '由管理員編號決定（dev 不寫入分派紀錄）');
-    byId('devInfo').innerHTML = 'sid：'+esc(sid)+'　｜　group：<i class="lst">'+GROUP+'</i>　｜　list：<i class="lst">LIST '+LIST+'</i>　｜　分半版本：'+halfVersion()+'　｜　'+src+'　｜　待補貼文：'+PENDING_POSTS.length+' 篇';
+    const src = ASSIGN_SRC === 'restored' ? '由編號決定（讀回進度）' : (ASSIGN_SRC === 'dev_url' || DEV_GROUP_URL ? 'dev 網址覆蓋（不寫入分派紀錄）' : '由管理員編號決定（dev 不寫入分派紀錄）');
+    byId('devInfo').innerHTML = 'sid：'+esc(sid)+'　｜　group：<i class="lst">'+GROUP+'</i>　｜　'+src+'　｜　待補貼文：'+PENDING_POSTS.length+' 篇';
   }
   window.updateDevInfo = updateDevInfo;
   byId('sidInput').addEventListener('input', updateDevInfo);
-  function devSwitchList(l){
-    const q = new URLSearchParams(location.search);
-    q.set('dev', '1'); q.set('list', l); q.set('group', GROUP);
-    const sid = R.sid || byId('sidInput').value.trim(); if (sid) q.set('sid', sid);
-    location.href = location.pathname + '?' + q.toString();
-  }
-  byId('devListA').onclick = function(){ devSwitchList('A'); };
-  byId('devListB').onclick = function(){ devSwitchList('B'); };
   updateDevInfo();
   (function(){
-    const w = CONFIG_PROBLEMS.map(function(x){ return '⚠ 設定錯誤：'+x; }).concat(PREP_ERRORS.map(function(x){ return '⚠ 練習標示錯誤：'+x; })).concat(HALF_ERRORS.map(function(x){ return '⚠ 分半設定錯誤：'+x; })).concat(PENDING_POSTS.length ? ['⚠ 還有待補的貼文，不能正式施測：'+PENDING_POSTS.map(function(p){ return p.post_code+'（claim '+p.claim_id+' '+(p.source==='human'?'人類':'AI')+'）'; }).join('、')] : []);
+    const w = CONFIG_PROBLEMS.map(function(x){ return '⚠ 設定錯誤：'+x; }).concat(PREP_ERRORS.map(function(x){ return '⚠ 練習標示錯誤：'+x; })).concat(ASSIGN_PROBLEMS.map(function(x){ return '⚠ 分配錯誤：'+x; })).concat(PENDING_POSTS.length ? ['⚠ 還有待補的貼文，不能正式施測：'+PENDING_POSTS.map(function(p){ return p.post_code+'（claim '+p.claim_id+' '+(p.source==='human'?'人類':'AI')+'）'; }).join('、')] : []);
     if (w.length){ const el = byId('devWarn'); el.textContent = w.join('\n'); el.hidden = false; }
   })();
   byId('devGroup').value = GROUP;
@@ -2207,13 +1912,9 @@ if (DEV){
   byId('devJump').onchange = function(e){
     if (!R.sid){ R.sid = 'dev-'+Date.now().toString(36); R.started = now(); }
     const s = e.target.value;
-    if (STEPS.indexOf(s) > STEPS.indexOf('fast') && R.fast.length < POSTS.length){
-      R.fast = POSTS.map(function(p,i){ return {id:p.id, position:i+1, verdict:['pass','warn','back','timeout'][i%4], rt_ms:i%4===3?null:4000, confidence:i%4===3?null:(i%5)+1, conf_ms:1500, conf_adjust:1}; });
-      FS.order = POSTS.map(function(p){ return p.id; }); FS.i = POSTS.length;
-    }
     if (STEPS.indexOf(s) > STEPS.indexOf('review') && R.review.length < POSTS.length){
       R.review = POSTS.map(function(p,i){ return {id:p.id, position:i+1, verdict:['pass','warn','back'][i%3], open_reason:'（dev 假資料）', open_reason_len:8, basis:['cx'], basis_codes:['cx'], basis_order:[], basis_toggles:1, decision_ms:5000, verdict_changes:[]}; });
-      RV.order = POSTS.map(function(p){ return p.id; }); RV.i = POSTS.length;
+      RV.order = PRES.slice(); RV.i = POSTS.length;
     }
     go(s);
   };

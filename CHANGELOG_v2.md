@@ -235,3 +235,11 @@
 - 紀錄：fast／review 每則 img_source、img_file、img_zoom_count、img_zoom_ms；trials 表新增四欄（`gas/Code_v2.gs` 的 T_COLS 已加，需重新部署）。
 - 事後說明頁：新增「貼文裡的圖片」，AI 圖寫「此圖由 AI 生成。」，真實圖寫內容說明（`img_note`，只描述內容，來源與授權細節未寫）。
 - dev：`?dev=1` 時每張圖下有按鈕可切換真實／AI 圖，用來檢查 12 個說法兩種圖都能顯示。
+
+## 第 15 段（1204）：正式版 release 分支（只有一輪）
+- 封存：main 的 046f73a 打 tag `v1-archive`，另建分支 `archive/v1`（皆已 push）。
+- 分支：`release`（由做完第 14 段的 v2-redesign 建立；v2-redesign 不動）。研究代號 `fish12_formal_v1`。
+- 流程：開始 → 情境說明 → 審核前練習 → 審核（一輪）→ 事後說明 → 結束。刪除第一輪（限時、倒數、信心滑桿、逾時）、前後半分界與過場卡、上一輪決定的顯示與比較、`?t=`／`?tp=` 秒數參數與設定頁的秒數滑桿、A/B 清單程式（`posts.js` 只留 `claim_category`）。畫面上「第一輪／第二輪／二次審核」改成「審核」，「二次審核前」改成「審核前」。
+- 編號：只看第 1 碼 S／C，第 2 碼之後任意，至少 3 碼。
+- 貼文分配與順序：見 DATA_DICTIONARY_formal.md（種子＝編號）。鷹架組四句問句改成 12 則都顯示（原本只有前 6 則）。
+- 資料：`gas/Code_v2.gs` 改名 `gas/Code_formal.gs`，欄位移除第一輪／信心／changed／shift／list／half 相關，trials 的 `source` 改名 `text_source`；`DATA_DICTIONARY_v2.md` 改名 `DATA_DICTIONARY_formal.md` 並重寫。
