@@ -243,3 +243,8 @@
 - 編號：只看第 1 碼 S／C，第 2 碼之後任意，至少 3 碼。
 - 貼文分配與順序：見 DATA_DICTIONARY_formal.md（種子＝編號）。鷹架組四句問句改成 12 則都顯示（原本只有前 6 則）。
 - 資料：`gas/Code_v2.gs` 改名 `gas/Code_formal.gs`，欄位移除第一輪／信心／changed／shift／list／half 相關，trials 的 `source` 改名 `text_source`；`DATA_DICTIONARY_v2.md` 改名 `DATA_DICTIONARY_formal.md` 並重寫。
+
+## 1208：正式版恢復鷹架撤除，前後半平衡
+- 鷹架組四句問句只在前 6 則；第 6 則後插入過場卡（兩組）。
+- 呈現順序改為前後半各自平衡（三類各 2、人類文／AI 文 3：3、真實圖／AI 圖 3：3、4 種組合都出現）；文字與圖片的分配方式不變。
+- scaffold_version 改為 scaffold_v4_fade_1208；試算表欄位不變。

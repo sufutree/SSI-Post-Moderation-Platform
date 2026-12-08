@@ -644,9 +644,10 @@ let GROUP = DEV_GROUP_URL || 'control';
 /* 貼文分配（正式版）：每位受試者 12 則，每個說法出現一次。
    三類（accurate／context／false）各自處理：每類 4 個說法隨機排序，依序配上 4 種組合
    （人類文＋真實圖、人類文＋AI 圖、AI 文＋真實圖、AI 文＋AI 圖）→ 人類文 6、AI 文 6、真實圖 6、AI 圖 6，每類每種組合各 1。
-   呈現順序：12 則全部隨機。亂數種子＝管理員編號（mulberry32(hashSeed(編號))，依序：accurate、context、false 類洗牌，再洗呈現順序），重新整理不變。 */
+   呈現順序：前 6／後 6 平衡（見下），各半內部隨機。亂數種子＝管理員編號（mulberry32(hashSeed(編號))），重新整理不變。 */
 const COMBOS = [['human','real'], ['human','ai'], ['ai','real'], ['ai','ai']];
 const ASSIGN_PROBLEMS = [];
+const HALF_N = 6;   /* 鷹架組只有前 6 則有四句問句 */
 function seededShuffle(a, rnd){ a = a.slice(); for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(rnd() * (i + 1)); const x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
 function applyAssignment(seed){
   const rnd = mulberry32(hashSeed(String(seed)));
@@ -662,12 +663,33 @@ function applyAssignment(seed){
       POSTS.push(p);
     });
   });
-  seededShuffle(POSTS, rnd).forEach(function(p){ PRES.push(p.id); });
+  /* 前 6／後 6（鷹架撤除前後）平衡：每類的 4 篇分成兩組「對角」（人類文＋真實圖／AI 文＋AI 圖 一組；人類文＋AI 圖／AI 文＋真實圖 一組），
+     各進一半 → 兩半都是三類各 2、人類文 3／AI 文 3、真實圖 3／AI 圖 3。三類不能全選同一組對角，使兩半都含 4 種組合。兩半內部各自隨機。 */
+  const diag = ['accurate','context','false'].map(function(){ return rnd() < 0.5 ? 0 : 1; });
+  if (diag[0] === diag[1] && diag[1] === diag[2]){ const k = Math.floor(rnd() * 3); diag[k] = 1 - diag[k]; }
+  const halves = [[], []];
+  ['accurate','context','false'].forEach(function(c, ci){
+    POSTS.filter(function(p){ return p.category === c; }).forEach(function(p){
+      const d = (p.source === 'human') === (p.img_source === 'real') ? 0 : 1;
+      halves[d === diag[ci] ? 0 : 1].push(p);
+    });
+  });
+  halves.forEach(function(h){
+    seededShuffle(h.sort(function(a, b){ return a.claim_id - b.claim_id; }), rnd).forEach(function(p){ PRES.push(p.id); });
+  });
   POSTS.sort(function(a, b){ return a.claim_id - b.claim_id; });
   Object.keys(BY).forEach(function(k){ delete BY[k]; });
   POSTS.forEach(function(p){ BY[p.id] = p; });
   if (POSTS.length !== 12) ASSIGN_PROBLEMS.push('分配結果有 '+POSTS.length+' 則（應為 12）');
   if (POSTS.filter(function(p){ return p.source === 'human'; }).length !== 6 || POSTS.filter(function(p){ return p.img_source === 'real'; }).length !== 6) ASSIGN_PROBLEMS.push('人類文／真實圖不是各 6 則');
+  [0, 1].forEach(function(h){
+    const part = PRES.slice(h * HALF_N, (h + 1) * HALF_N).map(function(id){ return BY[id]; });
+    const n = function(f){ return part.filter(f).length; };
+    if (part.length !== HALF_N
+        || ['accurate','context','false'].some(function(c){ return n(function(p){ return p.category === c; }) !== 2; })
+        || n(function(p){ return p.source === 'human'; }) !== 3 || n(function(p){ return p.img_source === 'real'; }) !== 3)
+      ASSIGN_PROBLEMS.push('第 '+(h + 1)+' 半不平衡');
+  });
   ASSIGN_PROBLEMS.forEach(function(e){ console.error('[分配] ' + e); });
 }
 /* 載入檢查：貼文設定要符合設計（每類 4 個說法；24 篇＝12 說法 × 人類／AI），否則 console 報錯、dev 畫面警告 */
@@ -693,10 +715,10 @@ if (CONFIG_PROBLEMS.length) console.error('【貼文設定有問題】\n'+CONFIG
 if (PENDING_POSTS.length) console.warn('【還有待補的貼文，不能正式施測】'+PENDING_POSTS.map(function(p){ return p.post_code+'（claim '+p.claim_id+' '+p.source+'）'; }).join('、'));
 applyAssignment('DEV');   /* 暫時值；按登入後由管理員編號決定 */
 
-const SCAFFOLD_VERSION = 'scaffold_v3_1202';  /* 鷹架與對照組練習／輔助欄內容版本 */
+const SCAFFOLD_VERSION = 'scaffold_v4_fade_1208';  /* 鷹架與對照組練習／輔助欄內容版本 */
 const R = {
   study:STUDY, session:Date.now().toString(36)+Math.random().toString(36).slice(2,8),
-  sid:null, scaffold_version:SCAFFOLD_VERSION, group:GROUP, started:null, finished:null, assign_persisted:null, assign_source:null, assigned_at:null, reloads:[],
+  sid:null, scaffold_version:SCAFFOLD_VERSION, half_card_seen:false, group:GROUP, started:null, finished:null, assign_persisted:null, assign_source:null, assigned_at:null, reloads:[],
   device:{w:window.innerWidth, h:window.innerHeight, ua:navigator.userAgent},
   stage_times:{}, review_order:null, review:[]
 };
@@ -1447,17 +1469,24 @@ function rvStart(){
   RV.order = R.review_order ? R.review_order.slice() : PRES.slice();
   R.review_order = RV.order.slice();
   RV.i = R.review.length;
+  if (RV.i === HALF_N && !R.half_card_seen){ renderHalfCard(); return; }
   rvRender();
+}
+function renderHalfCard(){
+  closeZoom();
+  byId('rvCount').textContent = '審核 '+HALF_N+' / '+RV.order.length; byId('rvBar').style.width = '50%';
+  byId('rvStage').innerHTML = '<div class="panel"><p>已經審完一半，接下來還有 6 則。</p><button class="btn primary" id="halfGo">繼續</button></div>';
+  byId('halfGo').onclick = function(){ R.half_card_seen = true; save(); rvRender(); window.scrollTo({top:0}); };
 }
 function rvRender(){
   closeZoom();
   if (RV.i >= RV.order.length){ go('debrief'); return; }
   const p = BY[RV.order[RV.i]];
-  const prompted = GROUP === 'treatment';
+  const firstHalf = RV.i < HALF_N, prompted = GROUP === 'treatment' && firstHalf;
   byId('rvCount').textContent = '審核 '+(RV.i+1)+' / '+RV.order.length;
   byId('rvBar').style.width = (RV.i/RV.order.length*100)+'%';
   RV.verdict = null; RV.box = null; RV.post = p; RV.prepIt = null;
-  RV.cur = { id:p.id, position:RV.i+1, prompted:prompted, shown_at:now(), t0:performance.now(), first_click_ms:null,
+  RV.cur = { id:p.id, position:RV.i+1, half:(firstHalf ? 1 : 2), prompted:prompted, shown_at:now(), t0:performance.now(), first_click_ms:null,
              verdict_changes:[], basis_order: shuffled(BASIS.map(function(b){ return b.id; })),
              aid_kind: prompted ? 'ssr_tips' : null, aid_events:[], comments:[] };
   byId('rvStage').innerHTML =
@@ -1745,6 +1774,7 @@ function rvSubmit(){
   save();
   RV.i++;
   window.scrollTo({top:0});
+  if (RV.i === HALF_N && !R.half_card_seen){ renderHalfCard(); return; }
   rvRender();
 }
 

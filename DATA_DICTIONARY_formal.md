@@ -4,8 +4,8 @@
 
 ## 分組與貼文分配
 - 管理員編號第 1 碼：S＝鷹架組（`treatment`）、C＝對照組（`control`）；第 2 碼之後任意字元，至少 3 碼，格式錯誤不能登入。
-- 貼文分配：種子＝管理員編號（`mulberry32(hashSeed(編號))`）。每類（accurate／context／false）的 4 個說法依編號洗牌，依序配上 人類文＋真實圖、人類文＋AI 圖、AI 文＋真實圖、AI 文＋AI 圖；再把 12 則全部洗牌成呈現順序。每人人類文 6／AI 文 6、真實圖 6／AI 圖 6，每類每種組合各 1。同編號重新整理不變，研究者可重算。
-- 鷹架組每則下方都有四句問句；對照組沒有提示欄。
+- 貼文分配：種子＝管理員編號（`mulberry32(hashSeed(編號))`）。每類（accurate／context／false）的 4 個說法依編號洗牌，依序配上 人類文＋真實圖、人類文＋AI 圖、AI 文＋真實圖、AI 文＋AI 圖；呈現順序分前 6／後 6：每類的 4 篇依「對角」分兩組（人類文＋真實圖＋AI 文＋AI 圖；人類文＋AI 圖＋AI 文＋真實圖），各進一半，兩半內部各自隨機。兩半都是三類各 2、人類文 3／AI 文 3、真實圖 3／AI 圖 3，且 4 種組合都出現。每人人類文 6／AI 文 6、真實圖 6／AI 圖 6，每類每種組合各 1。同編號重新整理不變，研究者可重算。
+- 鷹架撤除（scaffold_v4_fade_1208 起）：鷹架組只有前 6 則下方有四句問句，後 6 則沒有；對照組 12 則都沒有。兩組在第 6 則後都有一張過場卡。分析時以 rv_position ≤ 6 判斷前半（raw_json 的 review[] 另有 half）。scaffold_version 為 scaffold_v3_1202 的正式版資料是 12 則都有問句、順序不分半。
 
 ## participants 表
 received_at、stage（complete）、study（fish12_formal_v1）、session、sid、group、mode、dev、started、finished、n_review、screen、ua、raw_json（整包資料）、n_reloads、assign_persisted、assign_source（code／dev_url）、scaffold_version。
@@ -22,7 +22,7 @@ received_at、stage（complete）、study（fish12_formal_v1）、session、sid�
 | rv_comments_count, rv_comments | 理由條數（未刪除）；理由陣列（JSON，含 anchor、text_anchor、reason_text、categories、removed、edited） |
 | rv_basis_order | 類別選項在該則的顯示順序（`\|` 分隔） |
 | rv_first_click_ms, rv_decision_ms, rv_verdict_changes | 首次點處置、決策時間、處置切換次數 |
-| rv_prompted | 該則是否顯示四句問句（鷹架組 true） |
+| rv_prompted | 該則是否顯示四句問句（鷹架組前 6 則 true） |
 | rv_aid_open_count, rv_aid_opened_keys, rv_aid_events | 四句問句的點開次數、點開過哪幾句、事件 |
 | img_zoom_count, img_zoom_ms | 圖片放大次數、放大檢視累計毫秒 |
 
