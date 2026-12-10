@@ -146,7 +146,9 @@ function parseComments(t){ try{ const a = JSON.parse(t); return Array.isArray(a)
 function view(){
   const sidF = byId('sidIn').value.trim().toUpperCase(), dev = byId('devChk').checked;
   const ok = r => (dev || String(r.dev).toUpperCase() !== 'TRUE') && (!sidF || String(r.sid).toUpperCase() === sidF);
+  /* 試算表會把文字 false 自動轉成布林 FALSE，統一成小寫字串 */
   const P = DATA.participants.filter(ok), T = DATA.trials.filter(ok).map(r => Object.assign({}, r, {
+    category: String(r.category).toLowerCase(),
     _v: r.rv_verdict, _cm: parseComments(r.rv_comments), _lv: LV[r.rv_verdict], _ms: Number(r.rv_decision_ms) || 0,
     _hit: r.rv_verdict === r.expected || (r.rv_verdict === CATN[r.category]) }));
   return {P:P, T:T};
