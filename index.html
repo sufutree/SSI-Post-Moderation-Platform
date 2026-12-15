@@ -722,8 +722,9 @@ const R = {
   device:{w:window.innerWidth, h:window.innerHeight, ua:navigator.userAgent},
   stage_times:{}, review_order:null, review:[]
 };
+let PREVIEW = false;   /* 體驗模式：tests / testc，不存檔、不上傳 */
 function save(){
-  if (!R.sid) return;
+  if (!R.sid || PREVIEW) return;
   store(STUDY+'_'+R.session, JSON.stringify({R:R, step:cur}));
 }
 /* ================= 社團經營回饋 =================
@@ -902,11 +903,11 @@ function applyAssign(group, sid){
   if (DEV && byId('devGroup')) byId('devGroup').value = group;
 }
 function saveAssign(){
-  if (DEV || !R.assign_persisted || !R.sid) return;   /* dev 不寫入正式分派紀錄 */
+  if (DEV || PREVIEW || !R.assign_persisted || !R.sid) return;   /* dev 不寫入正式分派紀錄 */
   store(assignKey(R.sid), JSON.stringify({group:R.group, session:R.session, assigned_at:R.assigned_at}));
 }
 function markFinished(){
-  if (DEV) return;
+  if (DEV || PREVIEW) return;
   const a = jget(assignKey(R.sid));
   if (a){ a.finished = now(); store(assignKey(R.sid), JSON.stringify(a)); }
 }
@@ -932,6 +933,8 @@ function resumeFrom(saved, c){
 /* 管理員編號：第 1 碼 S＝鷹架組／C＝對照組；第 2 碼之後任意字元（不再決定清單或版本），至少 3 碼；轉大寫、去前後空白。不合格回傳 null */
 function parseCode(raw){
   const sid = String(raw || '').trim().toUpperCase();
+  if (sid === 'TESTS') return {sid:sid, group:'treatment', preview:true};
+  if (sid === 'TESTC') return {sid:sid, group:'control', preview:true};
   if (sid.length < 3) return null;
   const g = {S:'treatment', C:'control'}[sid.charAt(0)];
   if (!g) return null;
@@ -946,7 +949,8 @@ byId('btnStart').onclick = function(){
   /* dev 才允許用網址覆蓋（資料標記 assign_source:'dev_url'） */
   const grp = DEV_GROUP_URL || c.group;
   const overridden = grp !== c.group;
-  const persist = storageOk();
+  PREVIEW = !!c.preview;
+  const persist = storageOk() && !PREVIEW;
   const a = (persist && !DEV) ? jget(assignKey(sid)) : null;
   if (a){
     if (a.finished){ msg.textContent = '這個編號已完成作答，不能重複作答。如有疑問請洽研究人員。'; return; }
@@ -961,8 +965,9 @@ byId('btnStart').onclick = function(){
     ASSIGN_SRC = overridden ? 'dev_url' : 'code';
     R.assigned_at = now();
   }
-  R.assign_source = overridden ? 'dev_url' : 'code';
+  R.assign_source = PREVIEW ? 'preview' : (overridden ? 'dev_url' : 'code');
   R.sid = sid;
+  if (PREVIEW) showPreviewBanner();
   R.assign_persisted = persist;
   R.started = now();
   saveAssign();
@@ -976,7 +981,7 @@ byId('btnMid').onclick = function(){
 };
 /* 作答中途關閉或重新整理前提醒（重新整理會從頭開始） */
 window.addEventListener('beforeunload', function(e){
-  if (R.started && cur !== 'end' && cur !== 'start' && !DEV){ e.preventDefault(); e.returnValue = ''; }
+  if (R.started && cur !== 'end' && cur !== 'start' && !DEV && !PREVIEW){ e.preventDefault(); e.returnValue = ''; }
 });
 
 /* ================= 審核前（prep）＋審核輔助欄 =================
@@ -1806,7 +1811,15 @@ function trialRows(){
     };
   });
 }
+function showPreviewBanner(){
+  if (byId('pvBanner')) return;
+  const d = document.createElement('div'); d.id = 'pvBanner';
+  d.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:9999;background:#fff3cd;color:#664d03;text-align:center;font-size:13px;padding:6px;border-top:1px solid #e0c36a';
+  d.textContent = '體驗模式：你的作答不會被記錄或送出';
+  document.body.appendChild(d);
+}
 function upload(stage){
+  if (PREVIEW){ upDone(true, '體驗模式：資料沒有送出'); return Promise.resolve(true); }
   if (!/^https:\/\/script\.google\.com\//.test(GAS_URL)){ upDone(false, '尚未設定 GAS_URL'); return Promise.resolve(false); }
   const body = JSON.stringify({
     stage:stage, study:STUDY, scaffold_version:SCAFFOLD_VERSION, session:R.session, sid:R.sid, group:R.group, mode:MODE || '', assign_source:R.assign_source, dev:DEV,
@@ -1833,7 +1846,7 @@ function upload(stage){
 }
 function upDone(ok, err){
   const msg = byId('upMsg'); if (!msg) return;
-  if (ok){ markFinished(); msg.textContent = '作答紀錄已送出，可以關閉這個頁面了。'; byId('upFallback').hidden = true; return; }
+  if (ok){ markFinished(); msg.textContent = PREVIEW ? '體驗模式：這次的作答沒有被記錄，也沒有送出。可以關閉頁面，或重新整理再體驗一次。' : '作答紀錄已送出，可以關閉這個頁面了。'; byId('upFallback').hidden = true; return; }
   msg.textContent = '作答紀錄沒有送出成功（可能是網路問題）。請按「重新送出」；若還是不行，請按「下載作答紀錄」，把檔案交給研究人員。';
   byId('upFallback').hidden = false;
   if (DEV && err) msg.textContent += '（'+err+'）';
