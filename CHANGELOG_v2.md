@@ -253,3 +253,9 @@
 - 管理員編號輸入 `tests`（鷹架組流程）或 `testc`（對照組流程）（不分大小寫）可完整體驗整個測驗。
 - 體驗模式不寫入 localStorage、不上傳 Google 試算表、不佔用分派紀錄，可重複使用；畫面下方顯示「體驗模式」提示條。
 - 一般編號（S／C 開頭）行為不變。
+
+## 1230：練習貼文加圖片
+- 兩組三則練習貼文各配一張真實圖（`images/practice/`，設定在 `PREP_IMG`），顯示、放大、點圖寫理由的方式同正式貼文。
+- 練習 items[] 新增 img_file、img_zoom_count、img_zoom_ms（只在 raw_json，試算表欄位不變，Apps Script 不用重新部署）。
+- 事後說明頁新增「練習貼文圖片來源」，只列該組看過的三張。
+- 正式 12 則的內容、圖片分配與順序不變。scaffold_version 改為 scaffold_v5_pracimg_1230。

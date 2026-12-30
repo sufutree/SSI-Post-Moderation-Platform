@@ -576,10 +576,12 @@ function mulberry32(a){ return function(){ a |= 0; a = (a + 0x6D2B79F5) | 0; let
 function imgHtml(p){
   if (!p.img_file) return '';
   return '<div class="pimg" data-pid="'+p.id+'"><img src="'+esc(p.img_file)+'" alt="貼文圖片" draggable="false"><button type="button" class="zoomb" aria-label="放大圖片">放大</button></div>'
-    + (DEV ? '<div class="devimgrow"><button type="button" class="devimg" data-pid="'+p.id+'">dev：目前「'+(p.img_source === 'real' ? '真實圖' : 'AI 圖')+'」，點此換成另一張</button></div>' : '');
+    + (DEV && p.img_ai ? '<div class="devimgrow"><button type="button" class="devimg" data-pid="'+p.id+'">dev：目前「'+(p.img_source === 'real' ? '真實圖' : 'AI 圖')+'」，點此換成另一張</button></div>' : '');
 }
 const IMGZ = {open:null};
-function imgZoomTarget(){ return cur === 'review' ? RV.cur : null; }
+/* 1230：審核前練習的貼文也有圖片（POSTS／BY 以外，用 prepPostById 找） */
+function imgZoomTarget(){ return (cur === 'review' || (cur === 'mid' && RV.prepIt)) ? RV.cur : null; }
+function prepPostById(id){ const it = INOC.concat(RULEP).filter(function(x){ return x.post.id === id; })[0]; return it ? it.post : null; }
 function openZoom(p){
   const tg = imgZoomTarget(); if (!tg || !p || !p.img_file) return;
   closeZoom();
@@ -715,7 +717,7 @@ if (CONFIG_PROBLEMS.length) console.error('【貼文設定有問題】\n'+CONFIG
 if (PENDING_POSTS.length) console.warn('【還有待補的貼文，不能正式施測】'+PENDING_POSTS.map(function(p){ return p.post_code+'（claim '+p.claim_id+' '+p.source+'）'; }).join('、'));
 applyAssignment('DEV');   /* 暫時值；按登入後由管理員編號決定 */
 
-const SCAFFOLD_VERSION = 'scaffold_v4_fade_1208';  /* 鷹架與對照組練習／輔助欄內容版本 */
+const SCAFFOLD_VERSION = 'scaffold_v5_pracimg_1230';  /* 鷹架與對照組練習／輔助欄內容版本 */
 const R = {
   study:STUDY, session:Date.now().toString(36)+Math.random().toString(36).slice(2,8),
   sid:null, scaffold_version:SCAFFOLD_VERSION, half_card_seen:false, group:GROUP, started:null, finished:null, assign_persisted:null, assign_source:null, assigned_at:null, reloads:[],
@@ -850,9 +852,9 @@ document.addEventListener('click', function(e){
     return;
   }
   const pi = t.closest('.pimg'); if (!pi) return;
-  const p = BY[Number(pi.dataset.pid)];
+  const pid = Number(pi.dataset.pid), p = cur === 'mid' ? prepPostById(pid) : BY[pid];
   /* 第二輪選了處置、留言工具開著時，點圖＝針對圖片寫理由（既有行為）；放大改用「放大」按鈕 */
-  if (!t.closest('.zoomb') && cur === 'review' && RV.cur && RV.verdict && byId('cmBox')) return;
+  if (!t.closest('.zoomb') && (cur === 'review' || cur === 'mid') && RV.cur && !RV.cur.locked && RV.verdict && byId('cmBox')) return;
   openZoom(p);
 });
 
@@ -1083,6 +1085,16 @@ const RULEP = [
   marks:[], notes:[{where:"body", span:"這週六早上 9 點在旗津海岸", text:"時間、地點都有寫，是正常的社團活動。"}],
   fb:{head:"建議放行。", text:"四條版規都符合。退回的話，正常的社團活動被擋，成員就不想再分享了。"}}
 ];
+/* 1230：兩組練習貼文都配圖，一律真實圖；credit 只在事後說明頁顯示 */
+const PREP_IMG = {
+  inocA:{file:"images/practice/prac_s1.jpg", credit:"香蕉攤：ThomasYehYeh，Wikimedia Commons，CC BY-SA 4.0，經裁切。"},
+  inocC:{file:"images/practice/prac_s2.jpg", credit:"石虎：munch（漂浪島嶼），經裁切。"},
+  inocB:{file:"images/practice/prac_s3.jpg", credit:"光電場空拍：環境資訊中心臉書貼文（2021-03-17），經裁切。"},
+  ruleC:{file:"images/practice/prac_c1.jpg", credit:"機車：Charlie Lee，Wikimedia Commons，公有領域。"},
+  ruleB:{file:"images/practice/prac_c2.jpg", credit:"電風扇：Solomon203，Wikimedia Commons，CC BY-SA 4.0，經裁切。"},
+  ruleA:{file:"images/practice/prac_c3.jpg", credit:"旗津海灘：ironypoisoning，Wikimedia Commons，CC BY-SA 2.0，經裁切。"}
+};
+INOC.concat(RULEP).forEach(function(it){ it.post.img_file = PREP_IMG[it.key].file; it.post.img_source = 'real'; });
 INOC.forEach(function(it){ it.notes = it.marks.map(function(m){ return {where:m.where, span:m.span, text:m.hint}; }); });
 /* 檢查：標示的 span 必須在對應文字中找得到、問句必須和第二輪問句一字不差；不符就在 console 報錯（並記在 PREP_ERRORS，dev 時顯示在資訊列下方） */
 /* 標示的編號依在貼文中出現的位置排序（發文者 → 標題 → 本文，同欄位依字元位置），讓 ①②③ 由上而下、由左而右 */
@@ -1376,6 +1388,7 @@ function prepShow(){
     + '<div class="ph">'+avHtml(p)+'<div class="pm"><div class="pn"><span class="pf" data-f="poster">'+cmHtml(p.poster.name, 'poster')+'</span></div><div class="ps">'+posterSub(p)+'</div></div></div>'
     + (DEV ? rtagsHtml(p, true) + pendingTag(p) : '')
     + '<div class="pb">'+(p.title ? '<b class="pf" data-f="title">'+cmHtml(p.title, 'title')+'</b>' : '')+'<span class="pf" data-f="body">'+cmHtml(p.body, 'body')+'</span></div>'
+    + imgHtml(p)
     + (it.marks.length ? aidBoxHtml() + hlSlotHtml(it) : '')
     + '<div class="decide"><div class="vbtns">'
     +   '<button class="vbtn pass" data-v="pass" aria-pressed="false">放行</button>'
@@ -1430,6 +1443,7 @@ function prepReveal(it){
 function prepSubmit(){
   const it = PREP.items[PREP.stage-1], n = PREP.items.length, v = PREP.picked;
   if (!v || cmActive().length < 1) return;
+  closeZoom();
   const writeMs = Math.round(performance.now() - PREP.pickAt), tier = it.tiers[v];
   annPopClose();
   RV.cur.locked = true; RV.cur.revealN = 0; RV.cur.marksOpen = false; cmHide();
@@ -1448,7 +1462,8 @@ function prepSubmit(){
     + '<div class="fnext"><button class="btn primary" id="prepNext">'+(PREP.stage === n ? '繼續' : '下一則')+'</button></div></div>';
   prepReveal(it);
   byId('prepNext').onclick = function(){
-    R.prep.items.push({key:it.key, shown_at:now(), verdict:v, tier:tier, rt_ms:PREP.rt, write_ms:writeMs,
+    closeZoom();
+    R.prep.items.push({key:it.key, img_file:it.post.img_file, img_zoom_count:RV.cur.img_zoom_count || 0, img_zoom_ms:RV.cur.img_zoom_ms || 0, shown_at:now(), verdict:v, tier:tier, rt_ms:PREP.rt, write_ms:writeMs,
       marks_opened: it.marks.length ? !!(PREP.open && PREP.open.opened) : null,
       marks_open_phase: it.marks.length ? (PREP.open ? PREP.open.phase : null) : null,
       marks_open_ms: it.marks.length ? (PREP.open ? PREP.open.ms : null) : null,
@@ -1734,8 +1749,8 @@ function cmPopEl(){
       pop.style.top = (r.bottom + 6) + 'px';
       return;
     }
-    const img = t.closest ? t.closest('#rvStage .pimg') : null;     /* 圖片錨點（貼文有圖片時） */
-    if (img && RV.cur && RV.verdict && byId('cmBox') && cmActive().length < CM_MAX){ cmOpen({anchor:'image', start:null, end:null, text_anchor:null}, null); return; }
+    const img = t.closest ? t.closest('#rvStage .pimg, #m-scaffold .pimg') : null;     /* 圖片錨點（貼文有圖片時） */
+    if (img && RV.cur && !RV.cur.locked && RV.verdict && byId('cmBox') && cmActive().length < CM_MAX){ cmOpen({anchor:'image', start:null, end:null, text_anchor:null}, null); return; }
     if (!(t.closest && t.closest('#cmPop'))) pop.hidden = true;
   });
   window.addEventListener('scroll', function(){ const u = byId('cmPop'); if (u) u.hidden = true; }, {passive:true});
@@ -1875,6 +1890,8 @@ function renderDebrief(){
     + (ai.length ? '<ul>'+ai.map(function(p){ return '<li>'+esc(p.title)+'</li>'; }).join('')+'</ul>' : '<p>（無）</p>')
     + '<h3 style="font-size:1rem;margin:1rem 0 .4rem">貼文裡的圖片</h3>'
     + '<ul>'+POSTS.filter(function(p){ return p.img_file; }).map(function(p){ return '<li><b>'+esc(p.title)+'</b><br>'+(p.img_source === 'ai' ? '此圖由 AI 生成。' : esc(p.img_note || '此圖為真實照片或圖卡。')) + '</li>'; }).join('')+'</ul>'
+    + '<h3 style="font-size:1rem;margin:1rem 0 .4rem">練習貼文圖片來源</h3>'
+    + '<p>審核前三則練習的圖片都是真實照片。</p><ul>'+prepItems().map(function(it){ return '<li>'+esc(PREP_IMG[it.key].credit)+'</li>'; }).join('')+'</ul>'
     + '<h3 style="font-size:1rem;margin:1rem 0 .4rem">關於這個社團</h3>'
     + '<p>「台灣綠能生活討論區」和裡面所有的發文者都是虛構的，貼文是為了這次研究準備的。你的處置不會對任何真實的人或社團造成影響。</p>'
     + '<button class="btn primary" id="btnDebriefDone">完成</button>';

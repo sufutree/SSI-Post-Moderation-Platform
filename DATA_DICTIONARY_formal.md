@@ -29,7 +29,7 @@ received_at、stage（complete）、study（fish12_formal_v1）、session、sid�
 三種處置都必須寫至少 1 條理由（≥4 字、至少 1 個類別）才能送出。
 
 ## raw_json 主要結構
-`R`：study、session、sid、group、assign_source、started、finished、device、stage_times、review_order（post id 的呈現順序）、review[]、prep（審核前練習：video_variant、intro/tool/outro ms、items[] 含 marks_*、aid_events 等）、community、reloads；另有 basis_config、prep_truth、truth[]（每則的 claim、category、text_source、img_source、img_file）。
+`R`：study、session、sid、group、assign_source、started、finished、device、stage_times、review_order（post id 的呈現順序）、review[]、prep（審核前練習：video_variant、intro/tool/outro ms、items[] 含 marks_*、aid_events 等；scaffold_v5_pracimg_1230 起另有 img_file、img_zoom_count、img_zoom_ms）、community、reloads；另有 basis_config、prep_truth、truth[]（每則的 claim、category、text_source、img_source、img_file）。
 
 review[] 每則：id、position、shown_at、first_click_ms、verdict_changes[{v,ms}]、verdict、prompted、comments[]、basis_order、decision_ms、aid_kind、aid_events[]、aid_open_count、aid_opened_keys、held、img_source、img_file、img_zoom_count、img_zoom_ms（另有 1202 起固定為 null 的舊欄位 open_reason、basis 等，向下相容）。時間欄位皆為從該則顯示起算的毫秒。
 
